@@ -1,0 +1,52 @@
+{
+  "player_name": "",
+  "output_subdir": "output",
+  "work_dir": "~/.clipforge/work",
+  "work_output_dir": "~/Videos/ClipForge",
+  "defaults": {
+    "preset": "short-highlight",
+    "profile": "default",
+    "preview": true,
+    "narration": true,
+    "format": ""
+  },
+  "sources": {
+    "obs": {
+      "enabled": true,
+      "folders": [],
+      "filename_format": "%Y-%m-%d %H-%M-%S"
+    },
+    "steam": {
+      "enabled": true,
+      "folder": "",
+      "export_folders": [
+        "~/Videos"
+      ]
+    },
+    "nvidia": {
+      "enabled": true,
+      "folders": [
+        "~/Videos"
+      ]
+    },
+    "generic": {
+      "enabled": true
+    }
+  },
+  "markers": {
+    "minecraft_log": {
+      "log_dirs": [
+        "%APPDATA%/.minecraft/logs"
+      ],
+      "include_chat": false
+    },
+    "hotkey_log": {
+      "file": "~/.clipforge/markers.jsonl",
+      "marker_key": "F9",
+      "tag_key": "F10"
+    },
+    "vision_detect": {
+      "sample_every": 0.5
+    }
+  }
+}

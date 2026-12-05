@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "filmcraft": {
+      "command": "${LOCALAPPDATA}/Programs/ArtCraft/FilmCraft/filmcraft-cli.exe",
+      "args": ["mcp", "--bridge", "127.0.0.1:9886"],
+      "env": { "FILMCRAFT_CONTROL_TOKEN": "${FILMCRAFT_CONTROL_TOKEN:-}" }
+    }
+  }
+}

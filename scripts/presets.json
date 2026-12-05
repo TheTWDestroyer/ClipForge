@@ -1,0 +1,112 @@
+{
+  "short-highlight": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "max_duration": 60,
+    "fit": "blur",
+    "transition": {
+      "type": "cut",
+      "duration": 0
+    },
+    "zoom": 1.12,
+    "color": "vivid",
+    "text_scale": 1.25,
+    "caption_words": 3,
+    "hook_seconds": 2,
+    "end_card": false,
+    "source_volume": 0.8,
+    "music_volume": 0.35,
+    "narration_volume": 1.0,
+    "crf": 20,
+    "auto_callouts": true,
+    "punch_kills": true
+  },
+  "showcase": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "max_duration": 600,
+    "fit": "pad",
+    "transition": {
+      "type": "fade",
+      "duration": 1.0
+    },
+    "zoom": 1.0,
+    "color": "warm",
+    "text_scale": 0.9,
+    "caption_words": 0,
+    "hook_seconds": 0,
+    "end_card": true,
+    "source_volume": 0.3,
+    "music_volume": 0.4,
+    "narration_volume": 1.0,
+    "crf": 18
+  },
+  "trailer": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "max_duration": 90,
+    "fit": "crop",
+    "transition": {
+      "type": "fadeblack",
+      "duration": 0.4
+    },
+    "zoom": 1.0,
+    "color": "cinematic",
+    "text_scale": 1.1,
+    "caption_words": 0,
+    "hook_seconds": 0,
+    "end_card": true,
+    "source_volume": 0.5,
+    "music_volume": 0.5,
+    "narration_volume": 1.0,
+    "crf": 18
+  },
+  "tutorial": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "max_duration": 3600,
+    "fit": "pad",
+    "transition": {
+      "type": "cut",
+      "duration": 0
+    },
+    "zoom": 1.0,
+    "color": "none",
+    "text_scale": 0.85,
+    "caption_words": 0,
+    "hook_seconds": 0,
+    "end_card": false,
+    "source_volume": 1.0,
+    "music_volume": 0.12,
+    "narration_volume": 1.0,
+    "crf": 20
+  },
+  "montage": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "max_duration": 180,
+    "fit": "crop",
+    "transition": {
+      "type": "cut",
+      "duration": 0
+    },
+    "zoom": 1.0,
+    "color": "vivid",
+    "text_scale": 1.0,
+    "caption_words": 0,
+    "hook_seconds": 0,
+    "end_card": true,
+    "beat_sync": true,
+    "auto_callouts": true,
+    "source_volume": 0.45,
+    "music_volume": 0.6,
+    "narration_volume": 1.0,
+    "crf": 19,
+    "punch_kills": true
+  }
+}

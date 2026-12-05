@@ -1,0 +1,7 @@
+{
+  "name": "clipforge",
+  "version": "0.1.0",
+  "description": "Turn gameplay and screen recordings into finished, edited videos: Claude writes an edit plan, local ffmpeg renders it.",
+  "author": { "name": "TheTWDestroyer" },
+  "keywords": ["video", "ffmpeg", "obs", "minecraft", "editing"]
+}

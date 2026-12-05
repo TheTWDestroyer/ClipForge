@@ -1,0 +1,24 @@
+{
+  "name": "default",
+  "game_match": "",
+  "footage_sources": ["obs", "steam", "nvidia"],
+  "logo": "",
+  "logo_position": "top-right",
+  "logo_scale": 0.12,
+  "logo_opacity": 0.85,
+  "colors": { "text": "#FFFFFF", "outline": "#000000", "accent": "#FFC400", "card_bg": "#101014" },
+  "fonts": {
+    "title": "C:/Windows/Fonts/impact.ttf",
+    "body": "C:/Windows/Fonts/arialbd.ttf",
+    "symbol": "C:/Windows/Fonts/seguisym.ttf"
+  },
+  "caption_style": { "uppercase": false, "outline": 3, "box": false },
+  "music_moods": { "short-highlight": "hype", "showcase": "chill", "trailer": "epic", "tutorial": "lofi", "montage": "hype" },
+  "voice": { "engine": "piper", "piper_voice": "en_US-ryan-high", "edge_voice": "en-US-GuyNeural", "speed": 1.0 },
+  "narrator": "Energetic gaming YouTuber: short punchy lines, casual, reacts to the action, no cringe slang",
+  "end_card": { "lines": ["Thanks for watching!"], "duration": 3 },
+  "callouts": ["NICE!", "WOW", "LET'S GO"],
+  "marker_callouts": { "kill": "KILL", "death": "☠ DEATH", "achievement": "ACHIEVEMENT", "streak": "x{n} STREAK" },
+  "marker_sources": ["hotkey_log", "obs_chapters", "steam_timeline", "overlap"],
+  "marker_rules": { "rolls": {}, "log_regex": [], "vision_cues": [] }
+}

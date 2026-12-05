@@ -1,0 +1,126 @@
+# ClipForge
+
+A Claude Code plugin that turns gameplay and screen recordings into finished, edited videos. Everything runs
+locally with ffmpeg; the only optional online step is edge-tts narration.
+
+```
+/clipforge make a 45s vertical highlight from my last Minecraft session, focus on kills and deaths, hype music, narrator intro
+/clipforge 3 minute Rust raid recap for YouTube in 4K, funny narration
+/clipforge turn my last Destiny 2 clip into a YouTube video and a TikTok
+```
+
+Works with any game. Minecraft gets extra markers from its logs; every game gets hotkey markers, Steam timeline events,
+NVIDIA/Steam saved clips, OBS chapters, audio peaks and what Claude sees in the frames.
+
+Claude finds the footage (OBS, Steam Game Recording, NVIDIA app, any file), collects moments (Minecraft logs, Steam
+timeline markers, your hotkey markers, OBS chapters, saved clips, audio peaks, optional visual cues), looks at
+sampled frames, writes an **edit plan** (JSON), renders a low-res preview, then the final MP4. A `.otio` timeline
+for FilmCraft or any other editor is written next to it.
+
+## Pipeline
+
+```
+sources  ->  markers  ->  analysis  ->  edit_plan.json  ->  render.py  ->  MP4 (+ .otio)
+footage.py   markers/     analyze.py    (Claude writes)      ffmpeg
+```
+
+| script | job |
+|---|---|
+| `scripts/setup_check.py` | checks dependencies and folders, prints install commands; `--write-config` auto-detects paths |
+| `scripts/footage.py` | `list` / `latest` / `prepare` footage from every source (stitches Steam recordings) |
+| `scripts/analyze.py` | markers, audio peaks, silences, scene cuts, frame samples + contact sheets, transcript -> analysis.json |
+| `scripts/render.py` | validates and renders an edit plan (`--preview`, `--validate`) |
+| `scripts/tts.py` | narration: Piper (offline, default) or edge-tts |
+| `scripts/music.py` | picks/loops/fades/ducks music by mood; beat detection for montages |
+| `scripts/markers/hotkey_log.py` | run while playing: F9 = marker, F10 = marker + tag |
+| `scripts/start_filmcraft.ps1` | starts FilmCraft with its control port for the MCP bridge |
+
+## Setup (Windows)
+
+1. **Python 3.9+**: `py -3 --version` (install: `winget install -e --id Python.Python.3.12`).
+2. **ffmpeg** (full build):
+   `winget install -e --id Gyan.FFmpeg`. Open a new terminal / restart Claude Code afterwards so PATH updates.
+3. **Python packages**:
+   ```
+   py -3 -m pip install --user piper-tts edge-tts faster-whisper opencv-python-headless numpy
+   ```
+4. **A Piper voice** (offline narration, about 120 MB):
+   ```
+   py -3 -m piper_tts.download_voices --download-dir "%USERPROFILE%\.clipforge\voices" en_US-ryan-high
+   ```
+5. **Install the plugin** in Claude Code:
+   ```
+   /plugin marketplace add <path to your ClipForge folder>
+   /plugin install clipforge@clipforge-local
+   ```
+6. **Config**: `py -3 scripts\setup_check.py --write-config` creates your `config.json` from `config.example.json`
+   and fills in what it detects (OBS, Steam, NVIDIA folders, Minecraft log folders, player name). Check it. It holds
+   local paths, so it is git-ignored and never committed. `/clipforge` runs this check on first use too.
+7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`).
+8. **Branding**: replace the placeholder IP / Discord / logo in `profiles/minecraft.json` (EtherealMC, SkyDreamsMC)
+   and put logos in `profiles/assets/`. Copy a real kill/event line from your server's `latest.log` into
+   `marker_rules.log_regex` (see the schema).
+
+Run `py -3 scripts\setup_check.py` any time. It exits non-zero only when something required is missing.
+
+## Recording tips (better markers)
+
+- **Hotkey markers**: run `py -3 scripts\markers\hotkey_log.py` before playing. F9 drops a marker, F10 asks for a
+  tag. Keys are set in `config.json`. Pick keys OBS/NVIDIA don't already use.
+- **OBS**: record as *Hybrid MP4* and bind "Add Chapter Marker" for chapters ClipForge reads. Keep the default
+  filename format (or set `filename_format`).
+- **Steam**: Ctrl+F12 adds a timeline marker. Timeline-enabled games add kills/deaths themselves. Steam writes the
+  timeline JSON when the game session ends.
+- **NVIDIA**: Highlights named `... - Death.mp4` become death markers on overlapping recordings.
+- **Minecraft**: works from the normal client log; nothing to install. Keep the game and recording PC clocks the same
+  (they are, on one PC).
+
+## Presets and export sizes
+
+`short-highlight` (9:16, ≤60 s), `showcase`, `trailer`, `tutorial`, `montage` (beat-synced). Details:
+`skills/clipforge/references/presets.md`.
+
+Any edit can be exported as `youtube` (1920x1080), `2k` (2560x1440), `4k` (3840x2160) or `shorts` / `reels` / `tiktok`
+(1080x1920): ask for it, or `py -3 scripts\render.py plan.json --format 4k`. Text and effects scale to the size. A
+landscape edit exported vertical fills the frame with a blurred copy behind it. A 1080p recording exported in 4K is
+upscaled (YouTube streams 4K uploads at a higher bitrate, so it can still look better there).
+
+## Narration
+
+Claude writes the voice-over script itself from the markers, frames and transcript, in the profile's `narrator`
+persona (or the tone you ask for), and shows it to you before the final render. `render.py --validate --voice` speaks
+it offline with Piper and checks every line fits its slot. Say "no narration" to skip it, or set
+`defaults.narration: false` in `config.json`.
+
+## Adding a game
+
+Nothing to do: ask for any game and Claude creates `profiles/<game>.json` from `default.json` (callout words,
+narrator tone, music moods). `analyze.py` then picks it automatically from Steam/NVIDIA game names. To customize, edit
+that file: `game_match`, colors, fonts, logo, end card, `marker_sources`, optional `vision_cues`. No code changes. Schema: `skills/clipforge/references/profile-schema.md`.
+
+## FilmCraft (optional)
+
+Install FilmCraft (MSI from https://github.com/storytold/filmcraft/releases), then run
+`powershell -File scripts\start_filmcraft.ps1`. The first run creates `FILMCRAFT_CONTROL_TOKEN`, so restart Claude Code
+once. `.mcp.json` runs `filmcraft-cli mcp --bridge 127.0.0.1:9886`. Port 9886 is FilmCraft's documented port; 9876
+is the Blender MCP default. FilmCraft's docs mark bridge mode deprecated: if it disappears, switch `.mcp.json` `args`
+to `["mcp"]` and enable Settings > AI agents. After a render, `/clipforge` offers to import the `.otio` timeline,
+markers included. Details: `skills/clipforge/references/filmcraft.md`.
+
+## Tests
+
+```
+py -3 tests\test_markers.py   # log parsing, midnight rollover, merge, NVIDIA names, Steam protobuf
+py -3 tests\smoke.py          # synthetic recording -> analyze -> preview -> beat-synced montage + OTIO (~15 s)
+```
+
+## Known limits
+
+- The Steam recording format is undocumented. It was reverse-engineered from a real folder in Dec 2026 and can break
+  with a Steam update. Fallback: export the clip from Steam and use the MP4.
+- Steam game-event field names (beyond `usermarker`) are read defensively; no sample with game events was
+  available.
+- NVIDIA Highlights store no exact event time: the event marker is placed at 75% of the clip.
+- Vision cues are heuristics (confidence ≤ 0.5); tune them on real footage.
+- Zoom ramps use `zoompan`, which can shimmer slightly on very slow ramps.
+- `config.json` lives in the plugin folder (git-ignored). Set `CLIPFORGE_CONFIG` to keep it elsewhere across plugin updates.

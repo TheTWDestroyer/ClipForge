@@ -1,0 +1,56 @@
+{
+  "name": "minecraft",
+  "game_match": "minecraft",
+  "footage_sources": ["obs", "steam", "nvidia"],
+  "logo": "",
+  "logo_position": "top-right",
+  "logo_scale": 0.14,
+  "logo_opacity": 0.9,
+  "colors": { "text": "#FFFFFF", "outline": "#1B1B1B", "accent": "#55FF55", "card_bg": "#1E1E1E" },
+  "fonts": {
+    "title": "C:/Windows/Fonts/impact.ttf",
+    "body": "C:/Windows/Fonts/arialbd.ttf",
+    "symbol": "C:/Windows/Fonts/seguisym.ttf"
+  },
+  "caption_style": { "uppercase": true, "outline": 4, "box": false },
+  "color_grade": "vivid",
+  "music_moods": { "short-highlight": "hype", "showcase": "chill", "trailer": "epic", "tutorial": "lofi", "montage": "hype" },
+  "voice": { "engine": "piper", "piper_voice": "en_US-ryan-high", "edge_voice": "en-US-GuyNeural", "speed": 1.05 },
+  "narrator": "Friendly Minecraft YouTuber: hype on PvP kills, playful about deaths, names the advancement or build",
+  "end_card": { "lines": ["Subscribe for more!"], "duration": 3 },
+  "callouts": ["DIAMONDS!", "CLUTCH!", "NEW BUILD", "BOSS DOWN", "RARE DROP", "SPEEDRUN", "BEFORE / AFTER"],
+  "marker_callouts": { "kill": "KILL", "death": "☠ YOU DIED", "achievement": "ADVANCEMENT!", "streak": "x{n} STREAK" },
+  "marker_sources": ["minecraft_log", "hotkey_log", "obs_chapters", "steam_timeline", "overlap"],
+  "marker_rules": {
+    "rolls": { "kill": [4, 2], "death": [5, 1], "achievement": [2, 3], "manual": [5, 3] },
+    "log_regex": [],
+    "vision_cues": [
+      { "kind": "tint", "type": "death", "label": "death screen (red tint)", "color": [110, 25, 25],
+        "tolerance": 80, "min_fraction": 0.6, "cooldown": 8 }
+    ]
+  },
+  "brands": {
+    "EtherealMC": {
+      "logo": "assets/etherealmc-logo.png",
+      "colors": { "accent": "#B388FF", "card_bg": "#140C26" },
+      "end_card": { "lines": ["Play EtherealMC", "IP: play.etherealmc.example", "discord.gg/REPLACE-ME"], "duration": 4 },
+      "marker_rules": {
+        "log_regex": [
+          { "pattern": "^\\[EtherealMC\\] {player} has slain (\\w+)", "type": "kill", "label": "killed {1}",
+            "_comment": "EXAMPLE - replace with your server's real kill message" }
+        ]
+      }
+    },
+    "SkyDreamsMC": {
+      "logo": "assets/skydreamsmc-logo.png",
+      "colors": { "accent": "#4FC3F7", "card_bg": "#0B1A2B" },
+      "end_card": { "lines": ["Play SkyDreamsMC", "IP: play.skydreamsmc.example", "discord.gg/REPLACE-ME"], "duration": 4 },
+      "marker_rules": {
+        "log_regex": [
+          { "pattern": "{player} completed the island challenge (.+)", "type": "achievement", "label": "{1}",
+            "_comment": "EXAMPLE - replace with your server's real message" }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.idea/workspace.xml
+music/**/*.mp3
+music/**/*.wav
+music/**/*.ogg
+music/**/*.m4a
+music/**/*.flac
+config.json
