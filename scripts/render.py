@@ -38,13 +38,14 @@ GRADES = {
     "bw": "hue=s=0,eq=contrast=1.1",
 }
 # size = fraction of the canvas short side; y = position expression; font = profile font key
+# text sits at the top or bottom by default; only title cards (plain background) center it
 STYLES = {
-    "hook":    {"font": "title", "size": 0.095, "pos": "top"},
-    "title":   {"font": "title", "size": 0.12, "pos": "center"},
-    "caption": {"font": "body", "size": 0.052, "pos": "caption"},
-    "callout": {"font": "title", "size": 0.07, "pos": "upper", "box": "accent"},
-    "step":    {"font": "body", "size": 0.05, "pos": "top-left", "box": "accent"},
-    "lower":   {"font": "body", "size": 0.042, "pos": "lower-left", "box": "card_bg"},
+    "hook":    {"font": "title", "size": 0.075, "pos": "top"},
+    "title":   {"font": "title", "size": 0.095, "pos": "top"},
+    "caption": {"font": "body", "size": 0.042, "pos": "caption"},
+    "callout": {"font": "title", "size": 0.056, "pos": "top", "box": "accent"},
+    "step":    {"font": "body", "size": 0.04, "pos": "top-left", "box": "accent"},
+    "lower":   {"font": "body", "size": 0.034, "pos": "lower-left", "box": "card_bg"},
 }
 POSITIONS = {  # (x, y) drawtext expressions
     "top": ("(w-text_w)/2", "h*0.10"),
@@ -381,7 +382,7 @@ def render_segment(c, i, s, W, H, fps, work, preview):
     if "card" in c:
         card = c["card"]
         bg = hexcol(card.get("bg") or s["profile"].get("colors", {}).get("card_bg", "#000000"))
-        texts = [text_filter({"text": card["text"], "style": "title", "position": "center" if not card.get("sub") else None},
+        texts = [text_filter({"text": card["text"], "style": "title", "position": "center"},
                              s, W, H, work, f"c{i}a")]
         if card.get("sub"):
             texts[0] = texts[0].replace("y=(h-text_h)/2", "y=h*0.40-text_h") if "y=(h-text_h)/2" in texts[0] else texts[0]
@@ -764,7 +765,7 @@ def write_thumbnail(video, t, out_jpg, text, s, work):
     vf = []
     if text:
         info = probe(video)
-        vf = ["-vf", text_filter({"text": text, "style": "callout", "scale": 1.75, "position": "lower"},
+        vf = ["-vf", text_filter({"text": text, "style": "callout", "scale": 2.2, "position": "lower"},
                                  s, info["width"], info["height"], work, "thumb")]
     run(["ffmpeg", "-ss", f"{t:.3f}", "-i", str(video), *vf, "-frames:v", "1", "-q:v", "2", str(out_jpg)], cwd=work)
 

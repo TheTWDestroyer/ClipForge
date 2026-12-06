@@ -94,9 +94,9 @@ Each transition overlaps two clips and shortens the total by its duration.
 | field | meaning |
 |---|---|
 | `text` | the text; `\n` for line breaks; long lines wrap automatically |
-| `style` | `hook` (big, top), `title` (huge, center), `caption` (bottom; lower-middle when vertical), `callout` (accent box), `step` (accent box top-left: "Step 2: ..."), `lower` (lower third) |
+| `style` | `hook` (big, top), `title` (largest, top; centered on title cards), `caption` (bottom; lower-middle when vertical), `callout` (accent box, top), `step` (accent box top-left: "Step 2: ..."), `lower` (lower third) |
 | timing | `start` + `end` (output seconds), **or** `clip` (index) + `at` (+ `dur`, default 2.5) relative to that clip's start on the output |
-| `position` | override: `top`, `upper`, `center`, `lower`, `bottom`, `top-left`, `lower-left` |
+| `position` | override (keep text at the top or bottom; use `upper`/`center` only when it would cover the action): `top`, `upper`, `center`, `lower`, `bottom`, `top-left`, `lower-left` |
 | `scale` | size multiplier (default 1) |
 | `font` | profile font key: `title`, `body`, `symbol` (for ☠ and other symbols) |
 
