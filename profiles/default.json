@@ -8,9 +8,9 @@
   "logo_opacity": 0.85,
   "colors": { "text": "#FFFFFF", "outline": "#000000", "accent": "#FFC400", "card_bg": "#101014" },
   "fonts": {
-    "title": "C:/Windows/Fonts/impact.ttf",
-    "body": "C:/Windows/Fonts/arialbd.ttf",
-    "symbol": "C:/Windows/Fonts/seguisym.ttf"
+    "title": "title",
+    "body": "body",
+    "symbol": "symbol"
   },
   "caption_style": { "uppercase": false, "outline": 3, "box": false },
   "music_moods": { "short-highlight": "hype", "showcase": "chill", "trailer": "epic", "tutorial": "lofi", "montage": "hype" },

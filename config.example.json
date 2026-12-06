@@ -5,10 +5,16 @@
   "work_output_dir": "~/Videos/ClipForge",
   "defaults": {
     "preset": "short-highlight",
+    "tone": "",
     "profile": "default",
     "preview": true,
     "narration": true,
-    "format": ""
+    "format": "",
+    "caption_style": "standard"
+  },
+  "youtube": {
+    "api_key": "",
+    "region": "US"
   },
   "sources": {
     "obs": {

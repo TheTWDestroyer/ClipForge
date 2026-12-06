@@ -4,11 +4,11 @@ Defined in `scripts/presets.json` (the renderer reads it; edit it there). A plan
 
 | preset | canvas | length | pacing | text | audio | extras |
 |---|---|---|---|---|---|---|
-| `short-highlight` | 1080x1920 vertical, blurred-fill | ≤ 60 s | fast cuts, 1.12x punch-in on every clip, punch-in on kills | big captions (`text_scale` 1.25), **hook text in the first 2 s** | game 0.8, music 0.35 | auto callouts |
+| `short-highlight` | 1080x1920 vertical, blurred-fill | ≤ 60 s | fast cuts, 1.12x punch-in on every clip, punch-in on kills | big captions (`text_scale` 1.25), **hook text in the first 2 s** | game 0.8, music 0.35 | auto callouts, auto SFX |
 | `showcase` | 1920x1080, letterboxed | any | slow, 1 s crossfades, warm grade | title + end card only | game 0.3, music 0.4, optional calm narration | for builds, prints, models, timelapses |
-| `trailer` | 1920x1080, filled | 30-90 s | 0.4 s fade-through-black, cinematic grade | title cards (card clips), feature callouts | narrator, epic music 0.5 | end card with link / IP / Discord |
+| `trailer` | 1920x1080, filled | 30-90 s | 0.4 s fade-through-black, cinematic grade | title cards (card clips), feature callouts | narrator, epic music 0.5 | end card with link / IP / Discord, auto SFX |
 | `tutorial` | 1920x1080, letterboxed | any | clean cuts, **dead air removed** (cut `silences`) | `step` callouts, auto-captions (`captions: "transcript"`) | mic/narration 1.0, lofi music 0.12 | no grade |
-| `montage` | 1920x1080, filled | ≤ 180 s | **cuts snapped to the music beat**, punch-in on kills | auto callouts (KILL, x3 STREAK, ☠) | music 0.6, game 0.45 | built from markers |
+| `montage` | 1920x1080, filled | ≤ 180 s | **cuts snapped to the music beat**, punch-in on kills | auto callouts (KILL, x3 STREAK, ☠) | music 0.6, game 0.45 | built from markers, auto SFX |
 
 ## Keys
 
@@ -28,6 +28,10 @@ Defined in `scripts/presets.json` (the renderer reads it; edit it there). A plan
 | `auto_callouts` | callouts for kill / death / achievement markers inside clips (needs plan `analysis`) |
 | `punch_kills` | instant 1.25x zoom at the first kill in clips that set no `zoom` |
 | `source_volume`, `music_volume`, `narration_volume` | mix levels. Game audio and music both duck under narration |
+| `auto_sfx` | automatic sound effects (plan `sfx` can turn it off or add manual events). On for short-highlight, montage, trailer; off for showcase, tutorial |
+| `sfx_volume` | SFX level, default 0.6 |
+| `sfx_roles` | optional list limiting the auto roles (`whoosh`, `impact`, `hit`, `sting`, `rise`, `ui`); the cinematic tone uses `["rise", "impact"]` |
+| `music_mood` | default music mood (set by tones; replaces the profile's `music_moods` default when the plan's music is `"default"`/unset) |
 | `crf` | x264 quality for the final render (lower = better/bigger) |
 
 ## Pacing guide (for choosing clips)

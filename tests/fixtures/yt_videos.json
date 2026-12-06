@@ -1,0 +1,10 @@
+{"kind": "youtube#videoListResponse", "items": [
+ {"id": "vid1", "snippet": {"title": "I SURVIVED 100 Days in Hardcore Minecraft", "channelTitle": "Alpha", "publishedAt": "2026-11-28T10:00:00Z", "tags": ["minecraft", "hardcore"], "thumbnails": {"high": {"url": "https://i.ytimg.com/vi/vid1/hq.jpg"}}},
+  "contentDetails": {"duration": "PT12M34S"}, "statistics": {"viewCount": "1200000", "likeCount": "90000", "commentCount": "4000"}},
+ {"id": "vid2", "snippet": {"title": "Can you beat Elden Ring without dying?", "channelTitle": "Beta", "publishedAt": "2026-11-30T08:00:00Z", "tags": ["minecraft", "eldenring"], "thumbnails": {"high": {"url": "https://i.ytimg.com/vi/vid2/hq.jpg"}}},
+  "contentDetails": {"duration": "PT45S"}, "statistics": {"viewCount": "800000", "likeCount": "70000", "commentCount": "900"}},
+ {"id": "vid3", "snippet": {"title": "top 5 funniest fails 😂", "channelTitle": "Gamma", "publishedAt": "2026-12-01T12:00:00Z", "tags": ["fails"], "thumbnails": {"high": {"url": "https://i.ytimg.com/vi/vid3/hq.jpg"}}},
+  "contentDetails": {"duration": "PT3M"}, "statistics": {"viewCount": "300000", "likeCount": "20000", "commentCount": "700"}},
+ {"id": "vid4", "snippet": {"title": "Relaxing building stream", "channelTitle": "Delta", "publishedAt": "2026-12-02T12:00:00Z", "thumbnails": {"high": {"url": "https://i.ytimg.com/vi/vid4/hq.jpg"}}},
+  "contentDetails": {"duration": "PT1H2M3S"}, "statistics": {"viewCount": "50000", "likeCount": "3000"}}
+]}

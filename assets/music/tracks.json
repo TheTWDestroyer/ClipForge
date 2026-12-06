@@ -1,0 +1,92 @@
+[
+  {
+    "file": "hype/latin-industries.mp3",
+    "mood": "hype",
+    "title": "Latin Industries",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Latin Industries by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "hype/shiny-tech.mp3",
+    "mood": "hype",
+    "title": "Shiny Tech",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Shiny Tech by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "chill/chillin-hard.mp3",
+    "mood": "chill",
+    "title": "Chillin Hard",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Chillin Hard by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "chill/angel-share.mp3",
+    "mood": "chill",
+    "title": "Angel Share",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Angel Share by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "lofi/study-and-relax.mp3",
+    "mood": "lofi",
+    "title": "Study And Relax",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Study And Relax by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "lofi/night-in-venice.mp3",
+    "mood": "lofi",
+    "title": "Night in Venice",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Night in Venice by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "epic/rynos-theme.mp3",
+    "mood": "epic",
+    "title": "Rynos Theme",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Rynos Theme by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "epic/undaunted.mp3",
+    "mood": "epic",
+    "title": "Undaunted",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Undaunted by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "cinematic/at-launch.mp3",
+    "mood": "cinematic",
+    "title": "At Launch",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: At Launch by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "file": "cinematic/devastation-and-revenge.mp3",
+    "mood": "cinematic",
+    "title": "Devastation and Revenge",
+    "artist": "Kevin MacLeod",
+    "license": "CC BY 4.0",
+    "source_page": "https://incompetech.com/music/royalty-free/faq.html",
+    "credit": "Music: Devastation and Revenge by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+  }
+]

@@ -15,7 +15,7 @@ NVIDIA/Steam saved clips, OBS chapters, audio peaks and what Claude sees in the 
 Claude finds the footage (OBS, Steam Game Recording, NVIDIA app, any file), collects moments (Minecraft logs, Steam
 timeline markers, your hotkey markers, OBS chapters, saved clips, audio peaks, optional visual cues), looks at
 sampled frames, writes an **edit plan** (JSON), renders a low-res preview, then the final MP4. A `.otio` timeline
-for FilmCraft or any other editor is written next to it.
+for FilmCraft or any other editor is written next to it, with a thumbnail `.jpg`, a `.share.md` (titles, description, chapters, hashtags) and an `.srt` when captions are burned.
 
 ## Pipeline
 
@@ -35,28 +35,45 @@ footage.py   markers/     analyze.py    (Claude writes)      ffmpeg
 | `scripts/markers/hotkey_log.py` | run while playing: F9 = marker, F10 = marker + tag |
 | `scripts/start_filmcraft.ps1` | starts FilmCraft with its control port for the MCP bridge |
 
-## Setup (Windows)
+## Setup
 
-1. **Python 3.9+**: `py -3 --version` (install: `winget install -e --id Python.Python.3.12`).
+Run one command from the ClipForge folder. It installs Python 3.9+, ffmpeg, the optional Python packages
+(`requirements.txt`), the Piper voice, and writes your `config.json`. Safe to re-run; it prints `[ok]` / `[skip]` / `[warn]`.
+
+- Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`
+- macOS / Linux: `sh install.sh` (on Linux with an externally-managed Python it falls back to a venv in `~/.clipforge/venv`)
+
+Then install the plugin in Claude Code:
+```
+/plugin marketplace add <path to your ClipForge folder>
+/plugin install clipforge@clipforge-local
+```
+
+`install.sh` and macOS/Linux support have not been tested on real macOS/Linux machines yet.
+
+### Manual setup
+
+1. **Python 3.9+**: `py -3 --version` (install: `winget install -e --id Python.Python.3.12`). macOS/Linux: `python3 --version`.
 2. **ffmpeg** (full build):
    `winget install -e --id Gyan.FFmpeg`. Open a new terminal / restart Claude Code afterwards so PATH updates.
+   macOS: `brew install ffmpeg`. Debian/Ubuntu: `sudo apt install ffmpeg`.
 3. **Python packages**:
    ```
-   py -3 -m pip install --user piper-tts edge-tts faster-whisper opencv-python-headless numpy
+   py -3 -m pip install --user -r requirements.txt
    ```
+   (macOS/Linux: `python3 -m pip install --user -r requirements.txt`)
 4. **A Piper voice** (offline narration, about 120 MB):
    ```
    py -3 -m piper_tts.download_voices --download-dir "%USERPROFILE%\.clipforge\voices" en_US-ryan-high
    ```
-5. **Install the plugin** in Claude Code:
-   ```
-   /plugin marketplace add <path to your ClipForge folder>
-   /plugin install clipforge@clipforge-local
-   ```
-6. **Config**: `py -3 scripts\setup_check.py --write-config` creates your `config.json` from `config.example.json`
+   (macOS/Linux: `python3 -m piper_tts.download_voices --download-dir ~/.clipforge/voices en_US-ryan-high`)
+5. **Plugin**: the two `/plugin` commands above.
+6. **Config**: `py -3 scripts\setup_check.py --write-config` (or `python3 scripts/setup_check.py --write-config`) creates your `config.json` from `config.example.json`
    and fills in what it detects (OBS, Steam, NVIDIA folders, Minecraft log folders, player name). Check it. It holds
    local paths, so it is git-ignored and never committed. `/clipforge` runs this check on first use too.
-7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`).
+7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`). 10 CC BY 4.0 tracks are bundled
+   (`assets/music/CREDITS.md`); your own `music/<mood>/` tracks win, and the credit line lands in the share file automatically.
+   Whooshes, impacts and stings are added automatically from bundled CC0 sound effects (`assets/sfx/CREDITS.md`).
 8. **Branding**: replace the placeholder IP / Discord / logo in `profiles/minecraft.json` (EtherealMC, SkyDreamsMC)
    and put logos in `profiles/assets/`. Copy a real kill/event line from your server's `latest.log` into
    `marker_rules.log_regex` (see the schema).
@@ -92,11 +109,25 @@ persona (or the tone you ask for), and shows it to you before the final render. 
 it offline with Piper and checks every line fits its slot. Say "no narration" to skip it, or set
 `defaults.narration: false` in `config.json`.
 
+## Accessibility
+
+Captions are on by default: the narration lines, or your mic transcript when there is no narration. Ask for
+"accessible captions" (plan `caption_style: "accessible"`, or `defaults.caption_style` in `config.json`) for larger
+yellow text on a black box, max 2 lines. Say "no captions" (plan `captions: "none"`) to turn them off.
+
 ## Adding a game
 
 Nothing to do: ask for any game and Claude creates `profiles/<game>.json` from `default.json` (callout words,
 narrator tone, music moods). `analyze.py` then picks it automatically from Steam/NVIDIA game names. To customize, edit
 that file: `game_match`, colors, fonts, logo, end card, `marker_sources`, optional `vision_cues`. No code changes. Schema: `skills/clipforge/references/profile-schema.md`.
+
+## Trending lookup (optional)
+
+Ask for "make it like what's trending" and ClipForge checks what is popular on YouTube Gaming, then suggests length,
+Short vs long, hook text and titles. Trends are a guide, not a guarantee of views. It needs a free YouTube Data API
+key: create a project at https://console.cloud.google.com, enable "YouTube Data API v3", add an API key under
+Credentials, and set `YOUTUBE_API_KEY` (or `youtube.api_key` in `config.json`). Details and quota:
+`skills/clipforge/references/trending.md`.
 
 ## FilmCraft (optional)
 
