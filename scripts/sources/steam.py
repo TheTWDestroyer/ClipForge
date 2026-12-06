@@ -14,7 +14,6 @@ clip.pb for an exact start time. Raw DASH is stitched by concatenating init + ch
 demuxer does not do reliably for these manifests.
 """
 import re
-import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -141,6 +140,15 @@ def scan(cfg):
     return out
 
 
+def chunk(f):
+    """A chunk's bytes, or b"" once the ring buffer has deleted it (Windows: PermissionError while pending delete)."""
+    try:
+        with open(f, "rb") as src:
+            return src.read()
+    except OSError:
+        return b""
+
+
 def prepare(r, work_dir):
     """Stitch a DASH folder to <work_dir>/steam/<id>.mp4 (stream copy, no re-encode). Cached by chunk count."""
     folder = Path(r["extra"]["dash"])
@@ -153,9 +161,7 @@ def prepare(r, work_dir):
     numbers = chunk_numbers(folder)
     with open(tmp, "wb") as fa:  # audio is small: write it to a file
         for f in [folder / "init-stream1.m4s"] + [folder / f"chunk-stream1-{k:05d}.m4s" for k in numbers]:
-            if f.is_file():
-                with open(f, "rb") as src:
-                    shutil.copyfileobj(src, fa)
+            fa.write(chunk(f))
     hevc = 'codecs="hev1' in (folder / "session.mpd").read_text(errors="replace")
     # chunks carry absolute timestamps (ring buffer); make_zero shifts both streams back to 0 together
     args = [tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-f", "mp4", "-i", "pipe:0", "-i", str(tmp),
@@ -164,11 +170,7 @@ def prepare(r, work_dir):
     p = subprocess.Popen(args, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for f in [folder / "init-stream0.m4s"] + [folder / f"chunk-stream0-{k:05d}.m4s" for k in numbers]:
-            try:
-                with open(f, "rb") as src:
-                    shutil.copyfileobj(src, p.stdin)
-            except FileNotFoundError:  # ring buffer deleted it after we listed it
-                pass
+            p.stdin.write(chunk(f))
     except OSError:  # ffmpeg exited early: its exit code and stderr say why
         pass
     finally:
