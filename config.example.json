@@ -9,7 +9,8 @@
     "profile": "default",
     "preview": true,
     "narration": true,
-    "format": ""
+    "format": "",
+    "caption_style": "standard"
   },
   "sources": {
     "obs": {

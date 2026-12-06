@@ -94,6 +94,12 @@ persona (or the tone you ask for), and shows it to you before the final render. 
 it offline with Piper and checks every line fits its slot. Say "no narration" to skip it, or set
 `defaults.narration: false` in `config.json`.
 
+## Accessibility
+
+Captions are on by default: the narration lines, or your mic transcript when there is no narration. Ask for
+"accessible captions" (plan `caption_style: "accessible"`, or `defaults.caption_style` in `config.json`) for larger
+yellow text on a black box, max 2 lines. Say "no captions" (plan `captions: "none"`) to turn them off.
+
 ## Adding a game
 
 Nothing to do: ask for any game and Claude creates `profiles/<game>.json` from `default.json` (callout words,

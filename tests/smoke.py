@@ -108,6 +108,24 @@ assert "voice   0.50-" in log, log
 py(SCRIPTS / "render.py", "short.plan.json", "--preview", "--format", "youtube")  # vertical edit -> landscape
 assert (probe(T / "rec/output/smoke_short-highlight_youtube_preview.mp4")["width"]) == 768
 
+# captions default to auto: narration -> narration captions, nothing to caption -> none
+auto = {k: v for k, v in plan.items() if k != "captions"}
+(T / "auto.plan.json").write_text(json.dumps(auto))
+assert "captions: auto (narration)" in py(SCRIPTS / "render.py", "auto.plan.json", "--validate")
+quiet = {k: v for k, v in auto.items() if k not in ("narration", "analysis")}
+(T / "quiet.plan.json").write_text(json.dumps(quiet))
+assert "captions: auto (none)" in py(SCRIPTS / "render.py", "quiet.plan.json", "--preview")
+# accessible style: validates, and the caption is yellow on black in the bottom third
+acc = dict(auto, caption_style="accessible", title="smoke_acc")
+(T / "acc.plan.json").write_text(json.dumps(acc))
+py(SCRIPTS / "render.py", "acc.plan.json", "--preview")
+raw = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-ss", "1.0", "-i",
+                      str(T / "rec/output/smoke_acc_short-highlight_preview.mp4"), "-vf", "scale=108:192",
+                      "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+bottom = raw[len(raw) * 2 // 3:]
+yellow = sum(1 for i in range(0, len(bottom) - 2, 3) if bottom[i] > 200 and bottom[i + 1] > 200 and bottom[i + 2] < 80)
+assert yellow > 20, yellow
+
 # 3. final montage, beat-synced to the click track, with OTIO export
 plan = {"source": str(REC), "preset": "montage", "profile": str(T / "test_profile.json"), "title": "smoke",
         "analysis": analysis, "music": {"track": str(T / "click120.wav"), "start": 0.25}, "end_card": False,

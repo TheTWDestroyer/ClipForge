@@ -17,7 +17,7 @@ import textwrap
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cf import CFError, MOODS, deep_merge, ff_path, load_presets, load_profile, main_guard, output_dir_for, probe, run  # noqa: E402
+from cf import CFError, MOODS, deep_merge, ff_path, find_font, load_config, load_presets, load_profile, main_guard, output_dir_for, probe, run  # noqa: E402
 import music  # noqa: E402
 import sfx  # noqa: E402
 import tts  # noqa: E402
@@ -60,7 +60,7 @@ FORMATS = {"youtube": (1920, 1080), "1080p": (1920, 1080), "2k": (2560, 1440), "
            "vertical": (1080, 1920), "shorts": (1080, 1920), "reels": (1080, 1920), "tiktok": (1080, 1920)}
 PLAN_KEYS = {"format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
              "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone",
-             "thumbnail", "story", "share", "sfx"}
+             "thumbnail", "story", "share", "sfx", "caption_style"}
 
 
 # ---------------------------------------------------------------- plan loading & validation
@@ -105,7 +105,21 @@ def settings_for(plan):
         s["width"], s["height"] = w, h
     s = deep_merge(s, plan.get("settings") or {})
     s["profile"] = prof
+    s["caption_style"] = plan.get("caption_style") or load_config().get("defaults", {}).get("caption_style") or "standard"
     return s
+
+
+def caption_mode(plan):
+    """captions 'auto' -> narration if any, else the analysis transcript if it has one, else none."""
+    cap = plan.get("captions", "auto")
+    if cap != "auto":
+        return cap
+    if plan.get("narration"):
+        return "narration"
+    path = abspath(plan, plan["analysis"]) if plan.get("analysis") else None
+    if path and path.is_file() and json.loads(path.read_text(encoding="utf-8")).get("transcript"):
+        return "transcript"
+    return "none"
 
 
 def num(v):
@@ -223,9 +237,11 @@ def validate(plan, s):
         for k in ("start", "drop_at", "volume"):
             if k in m and not (num(m[k]) and m[k] >= 0):
                 err.append(f"music.{k} must be a number >= 0")
-    cap = plan.get("captions", "none")
-    if cap not in ("none", "transcript", "narration") and not (str(cap).lower().endswith(".srt") and abspath(plan, cap).is_file()):
-        err.append("captions must be 'none', 'transcript', 'narration' or an existing .srt path")
+    cap = plan.get("captions", "auto")
+    if cap not in ("auto", "none", "transcript", "narration") and not (str(cap).lower().endswith(".srt") and abspath(plan, cap).is_file()):
+        err.append("captions must be 'auto', 'none', 'transcript', 'narration' or an existing .srt path")
+    if s["caption_style"] not in ("standard", "accessible"):
+        err.append("caption_style must be 'standard' or 'accessible'")
     if s["fit"] not in ("crop", "pad", "blur") or s.get("color", "none") not in GRADES:
         err.append(f"settings.fit must be crop/pad/blur and settings.color one of: {', '.join(GRADES)}")
 
@@ -292,18 +308,31 @@ def text_filter(o, s, W, H, work, n):
     case = cs.get("case") or ("upper" if cs.get("uppercase") else "none")
     if o.get("style") in ("caption", "hook") and case != "none":
         text = text.upper() if case == "upper" else text.lower()
-    width_chars = max(8, int(W * 0.88 / (px * 0.55)))
-    lines = [ln for para in text.split("\n") for ln in (textwrap.wrap(para, width_chars) or [""])]
+    acc = o.get("style", "caption") == "caption" and s.get("caption_style") == "accessible"
+    base = px
+    if acc:
+        px = round(px * 1.4)
+
+    def wrap(px):
+        width_chars = max(8, int(W * 0.88 / (px * 0.55)))
+        return [ln for para in text.split("\n") for ln in (textwrap.wrap(para, width_chars) or [""])]
+    lines = wrap(px)
+    while acc and len(lines) > 2 and px > base:  # accessible: at most 2 lines, shrinking back toward standard size
+        px = max(base, round(px * 0.92))
+        lines = wrap(px)
     tf = f"txt_{n}.txt"
     (work / tf).write_text("\n".join(lines), encoding="utf-8", newline="\n")  # drawtext treats \r as a 2nd line break
-    font = prof.get("fonts", {}).get(o.get("font") or st["font"]) or "C:/Windows/Fonts/arialbd.ttf"
+    role = o.get("font") or st["font"]
+    font = find_font(prof.get("fonts", {}).get(role) or role)
     colors = prof.get("colors", {})
     x, y = POSITIONS[o.get("position") or ("lower" if st["pos"] == "caption" and H > W else
                                           "bottom" if st["pos"] == "caption" else st["pos"])]
     parts = [f"fontfile={ff_path(font)}", f"textfile={tf}", "expansion=none", "text_align=C",
-             f"fontsize={px}", f"fontcolor={hexcol(colors.get('text', '#FFFFFF'))}",
+             f"fontsize={px}", f"fontcolor={'0xFFFF00' if acc else hexcol(colors.get('text', '#FFFFFF'))}",
              f"line_spacing={round(px * 0.15)}", f"x={x}", f"y={y}"]
-    if st.get("box"):
+    if acc:
+        parts += ["box=1", "boxcolor=0x000000@1.0", f"boxborderw={round(px * 0.3)}"]
+    elif st.get("box"):
         parts += ["box=1", f"boxcolor={hexcol(colors.get(st['box'], '#000000'))}@0.85", f"boxborderw={round(px * 0.35)}"]
     else:
         ow = prof.get("caption_style", {}).get("outline", 3)
@@ -674,7 +703,9 @@ def summary(plan, s, clips, durs, starts, total, warnings):
     for n in plan.get("narration") or []:
         lines.append(f"  voice: \"{n['text'][:60]}\"")
     m = plan.get("music", "default")
-    lines.append(f"  music: {m}  captions: {plan.get('captions', 'none')}")
+    cap = plan.get("captions", "auto")
+    lines.append(f"  music: {m}  captions: {cap}" + (f" ({caption_mode(plan)})" if cap == "auto" else "")
+                 + ("  caption_style: accessible" if s["caption_style"] == "accessible" else ""))
     lines += [f"  warning: {w}" for w in warnings]
     return "\n".join(lines)
 
@@ -948,7 +979,7 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         log(f"warning: no tracks in music/{mood}/ - rendering without music")
 
     # text
-    cap = plan.get("captions", "none")
+    cap = caption_mode(plan)
     caps = (transcript_captions(plan, clips, starts, s) if cap == "transcript" else
             narration_captions(narr_lines, s) if cap == "narration" else
             srt_captions(abspath(plan, cap)) if cap != "none" else [])
