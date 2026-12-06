@@ -8,3 +8,4 @@ music/**/*.m4a
 music/**/*.flac
 config.json
 .superpowers/
+brag-output/work/
