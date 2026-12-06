@@ -1,0 +1,73 @@
+{
+  "hype": {
+    "transition": {"type": "cut", "duration": 0},
+    "punch_kills": true,
+    "zoom": 1.12,
+    "color": "vivid",
+    "text_scale": 1.3,
+    "caption_style": {"case": "upper"},
+    "auto_sfx": true,
+    "sfx_volume": 0.7,
+    "music_mood": "hype",
+    "narrator": "Loud, fast, all-caps energy: short punchy lines, celebrate every kill.",
+    "pace": "1.5-4 s clips, fastest moments first"
+  },
+  "chill": {
+    "transition": {"type": "fade", "duration": 0.8},
+    "zoom": 1.0,
+    "color": "warm",
+    "caption_style": {"case": "none"},
+    "auto_sfx": false,
+    "music_mood": "chill",
+    "narrator": "Relaxed and laid-back, like a friend talking you through a cozy late-night session.",
+    "pace": "5-10 s clips, let moments breathe"
+  },
+  "funny": {
+    "transition": {"type": "cut", "duration": 0},
+    "zoom": 1.0,
+    "color": "vivid",
+    "caption_style": {"case": "upper"},
+    "auto_sfx": true,
+    "sfx_volume": 0.6,
+    "music_mood": "hype",
+    "narrator": "Playful and self-roasting: set up the fail, then land the punchline with exaggerated reactions.",
+    "pace": "2-6 s clips; freeze-frame-friendly; slideup transition into reaction clips"
+  },
+  "cinematic": {
+    "transition": {"type": "fadeblack", "duration": 0.8},
+    "zoom": [1.0, 1.08],
+    "color": "cinematic",
+    "text_scale": 1.0,
+    "caption_style": {"case": "none"},
+    "auto_sfx": true,
+    "sfx_roles": ["rise", "impact"],
+    "sfx_volume": 0.5,
+    "music_mood": "cinematic",
+    "narrator": "Grave, trailer-style voiceover: sparse, dramatic lines that treat every play like a pivotal scene.",
+    "pace": "4-8 s clips with slow zoom ramps"
+  },
+  "deadpan": {
+    "transition": {"type": "cut", "duration": 0},
+    "zoom": 1.0,
+    "color": "none",
+    "text_scale": 0.85,
+    "caption_style": {"case": "lower"},
+    "auto_sfx": false,
+    "music_mood": "chill",
+    "music_volume": 0.15,
+    "narrator": "Flat, dry and unimpressed: understate even the wildest plays and let the footage do the joking.",
+    "pace": "3-6 s clips; hold 1 s after the joke lands"
+  },
+  "caster": {
+    "transition": {"type": "smoothleft", "duration": 0.2},
+    "zoom": 1.1,
+    "color": "vivid",
+    "caption_style": {"case": "upper"},
+    "auto_sfx": true,
+    "sfx_volume": 0.6,
+    "music_mood": "hype",
+    "music_volume": 0.25,
+    "narrator": "Esports shoutcaster: rapid play-by-play, name the players, call the score and hype every clutch.",
+    "pace": "2-5 s clips; lower-third (style lower) for player names and scores"
+  }
+}

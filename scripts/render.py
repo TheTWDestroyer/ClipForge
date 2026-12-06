@@ -21,6 +21,7 @@ import music  # noqa: E402
 import tts  # noqa: E402
 
 TTS_CACHE = Path.home() / ".clipforge" / "tts"
+TONES_FILE = Path(__file__).resolve().parent / "tones.json"
 
 XFADES = {"cut", "fade", "fadeblack", "fadewhite", "dissolve", "wipeleft", "wiperight", "wipeup", "wipedown",
           "slideleft", "slideright", "slideup", "slidedown", "smoothleft", "smoothright", "circleopen",
@@ -56,7 +57,7 @@ FORMATS = {"youtube": (1920, 1080), "1080p": (1920, 1080), "2k": (2560, 1440), "
            "4k": (3840, 2160), "2160p": (3840, 2160),
            "vertical": (1080, 1920), "shorts": (1080, 1920), "reels": (1080, 1920), "tiktok": (1080, 1920)}
 PLAN_KEYS = {"format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
-             "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts"}
+             "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone"}
 
 
 # ---------------------------------------------------------------- plan loading & validation
@@ -84,6 +85,13 @@ def settings_for(plan):
     s = dict(presets[plan["preset"]])
     if prof.get("color_grade"):
         s["color"] = prof["color_grade"]
+    if plan.get("tone"):
+        tones = json.loads(TONES_FILE.read_text(encoding="utf-8"))
+        if plan["tone"] not in tones:
+            raise CFError(f"tone must be one of: {', '.join(tones)} (got {plan['tone']!r})")
+        tone = dict(tones[plan["tone"]])
+        prof = deep_merge(prof, {"caption_style": tone.pop("caption_style", {})})
+        s.update(tone)
     fmt = plan.get("format")
     if fmt:
         if fmt not in FORMATS:
@@ -242,8 +250,10 @@ def text_filter(o, s, W, H, work, n):
     st = STYLES[o.get("style", "caption")]
     px = max(8, round(min(W, H) * st["size"] * s.get("text_scale", 1) * o.get("scale", 1)))
     text = o["text"]
-    if o.get("style") in ("caption", "hook") and prof.get("caption_style", {}).get("uppercase"):
-        text = text.upper()
+    cs = prof.get("caption_style", {})
+    case = cs.get("case") or ("upper" if cs.get("uppercase") else "none")
+    if o.get("style") in ("caption", "hook") and case != "none":
+        text = text.upper() if case == "upper" else text.lower()
     width_chars = max(8, int(W * 0.88 / (px * 0.55)))
     lines = [ln for para in text.split("\n") for ln in (textwrap.wrap(para, width_chars) or [""])]
     tf = f"txt_{n}.txt"
@@ -457,7 +467,8 @@ def build_narration(lines, total, work, voice, log):
         ms = int(ln["start"] * 1000)
         inputs += ["-i", str(ln["wav"])]
         mix.append(f"[{i}:a]adelay={ms}|{ms}[n{i}]")
-    graph = ";".join(mix) + ";" + "".join(f"[n{i}]" for i in range(len(placed))) +         f"amix=inputs={len(placed)}:normalize=0,apad,atrim=0:{total:.3f}[out]"
+    graph = ";".join(mix) + ";" + "".join(f"[n{i}]" for i in range(len(placed))) + \
+        f"amix=inputs={len(placed)}:normalize=0,apad,atrim=0:{total:.3f}[out]"
     run(["ffmpeg", *inputs, "-filter_complex", graph, "-map", "[out]", "-ar", "48000", "-ac", "2", "narration.wav"], cwd=work)
     return work / "narration.wav", placed
 
@@ -534,7 +545,7 @@ def music_choice(plan, s):
         return abspath(plan, m["track"]), m.get("mood")
     mood = m.get("mood", "default")
     if mood == "default":
-        mood = s["profile"].get("music_moods", {}).get(plan["preset"], "chill")
+        mood = s.get("music_mood") or s["profile"].get("music_moods", {}).get(plan["preset"], "chill")
     return music.pick_track(mood, seed=plan.get("title") or plan.get("source")), mood
 
 

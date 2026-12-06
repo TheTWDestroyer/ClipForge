@@ -28,6 +28,7 @@ Defined in `scripts/presets.json` (the renderer reads it; edit it there). A plan
 | `auto_callouts` | callouts for kill / death / achievement markers inside clips (needs plan `analysis`) |
 | `punch_kills` | instant 1.25x zoom at the first kill in clips that set no `zoom` |
 | `source_volume`, `music_volume`, `narration_volume` | mix levels. Game audio and music both duck under narration |
+| `music_mood` | default music mood (set by tones; replaces the profile's `music_moods` default when the plan's music is `"default"`/unset) |
 | `crf` | x264 quality for the final render (lower = better/bigger) |
 
 ## Pacing guide (for choosing clips)

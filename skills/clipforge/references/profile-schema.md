@@ -14,7 +14,7 @@ A profile holds a game's or project's branding and marker rules. **To add a game
 | `logo_scale`, `logo_opacity` | `0.12`, `0.85` | width as a fraction of the canvas; alpha |
 | `colors` | `{"text", "outline", "accent", "card_bg"}` | hex colors. `accent` fills callout/step boxes, `card_bg` is title/end cards |
 | `fonts` | `{"title", "body", "symbol"}` | .ttf/.otf paths. `symbol` must contain ☠ etc. (Segoe UI Symbol) |
-| `caption_style` | `{"uppercase": true, "outline": 4}` | caption/hook casing and outline thickness |
+| `caption_style` | `{"case": "upper", "outline": 4}` | caption/hook casing (`case`: `upper`, `lower`, `none`; `uppercase: true` still works) and outline thickness. A tone's `caption_style` merges into it |
 | `color_grade` | `"vivid"` | overrides the preset grade |
 | `music_moods` | `{"montage": "hype", ...}` | default mood per preset |
 | `voice` | `{"engine": "piper", "piper_voice": "en_US-ryan-high", "edge_voice": "en-US-GuyNeural", "speed": 1.0}` | narration defaults. Piper voices: download with `py -3 -m piper_tts.download_voices --download-dir %USERPROFILE%\.clipforge\voices <name>`; edge voices: `py -3 -m edge_tts --list-voices` |

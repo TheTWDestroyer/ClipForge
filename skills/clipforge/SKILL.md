@@ -40,6 +40,10 @@ If the game has no profile yet (e.g. Rust, Valorant, Fortnite), create `profiles
 `marker_callouts` wording and `music_moods` to fit that game; tell the user in one line. Keep `marker_sources` generic
 (hotkey_log, obs_chapters, steam_timeline, overlap). OBS files carry no game name: identify the game from the frames
 and pass `--profile`.
+**Tone** (plan `tone`): "funny" -> `funny`, "chill" -> `chill`, "epic"/"cinematic" -> `cinematic`, "like a
+caster/commentator" -> `caster`, "deadpan"/"dry" -> `deadpan`, otherwise `hype` for kills/montage and `chill` for builds.
+Config `defaults.tone` is used when the user implies none. The tone's `narrator` replaces the profile narrator unless
+the user described one; follow its `pace` when choosing clip lengths; see `references/tones.md`.
 Ask only when the preset or length is truly unclear. Use one question with options, never more than two.
 
 ## 2. Find the footage
@@ -89,7 +93,7 @@ Run `py -3 SCRIPTS/render.py <plan> --validate` and fix every error.
 
 When narration is on, write the voice-over script yourself, from what you actually saw and know: marker labels
 (death messages, advancement names, your tags), the frames, the transcript, the game, brand and end card.
-- Voice: the profile's `narrator` persona. The user's wording ("funny", "serious", "like a caster") overrides it.
+- Voice: the plan tone's `narrator` voice (references/tones.md), else the profile's `narrator` persona. The user's wording ("funny", "serious", "like a caster") overrides it.
 - Shape: a hook line at 0-2 s, then one line per key clip that adds what the picture doesn't say (context, stakes,
   a joke), and an outro / call to action (brand, IP, "subscribe") over the last clip or end card. Leave gaps:
   silence on the big moments lets the game audio land. Never describe what is plainly on screen.

@@ -39,6 +39,7 @@ Relative paths resolve against the plan file's folder. Times are seconds.
 | `title` | string | source file name | used in the output file name |
 | `output` | path | `<source dir>/output/<title>_<preset>[_<brand>][_<format>].mp4` | final file. A final render never overwrites: it adds `_2`, `_3`... Previews always overwrite `<name>_preview.mp4` |
 | `analysis` | path | none | analysis.json from analyze.py. Needed for auto callouts, kill punch-ins, `captions: "transcript"`, OTIO markers |
+| `tone` | string | none (Claude sets it, from config `defaults.tone` when the request implies none) | `hype`, `chill`, `funny`, `cinematic`, `deadpan`, `caster` (tones.md). Sets pacing, text case/size, transitions, grade, SFX and music mood; `settings` override it |
 | `settings` | object | `{}` | overrides any preset key (see presets.md), e.g. `{"fit": "crop", "color": "none", "music_volume": 0.2}` |
 | `clips` | list | required | the edit, in order (below) |
 | `overlays` | list | `[]` | text on the output timeline (below) |

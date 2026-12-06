@@ -5,6 +5,7 @@
   "work_output_dir": "~/Videos/ClipForge",
   "defaults": {
     "preset": "short-highlight",
+    "tone": "",
     "profile": "default",
     "preview": true,
     "narration": true,
