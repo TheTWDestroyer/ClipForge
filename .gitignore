@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
-.idea/workspace.xml
+.idea/
+*.iml
 music/**/*.mp3
 music/**/*.wav
 music/**/*.ogg
