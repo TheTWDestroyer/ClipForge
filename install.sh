@@ -82,6 +82,6 @@ if [ "$(uname)" = Linux ] && ! ls /usr/share/fonts/*/dejavu* /usr/share/fonts/*/
 fi
 
 # 6. Plugin
-printf '\nIn Claude Code, run:\n  /plugin marketplace add %s\n  /plugin install clipforge@clipforge-local\n\n' "$ROOT"
+printf '\nIn Claude Code, run:\n  /plugin marketplace add %s\n  /plugin install clipforge@clipforge\n\n' "$ROOT"
 if ! py_ok || ! has ffmpeg; then warn "Python or ffmpeg is missing: fix the warnings above and run this again."; exit 1; fi
 exit 0

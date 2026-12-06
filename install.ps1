@@ -76,6 +76,6 @@ if ($py) {
 }
 
 # 6. Plugin
-Write-Host "`nIn Claude Code, run:`n  /plugin marketplace add $Root`n  /plugin install clipforge@clipforge-local`n"
+Write-Host "`nIn Claude Code, run:`n  /plugin marketplace add $Root`n  /plugin install clipforge@clipforge`n"
 if (-not $py -or -not (Find-Ffmpeg)) { Write-Warn 'Python or ffmpeg is missing: fix the warnings above and run this again.'; exit 1 }
 exit 0

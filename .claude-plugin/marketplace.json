@@ -1,5 +1,5 @@
 {
-  "name": "clipforge-local",
+  "name": "clipforge",
   "owner": { "name": "TheTWDestroyer" },
   "plugins": [
     { "name": "clipforge", "source": "./", "description": "Edit-plan driven video editing with ffmpeg." }
