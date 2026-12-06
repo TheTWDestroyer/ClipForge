@@ -39,7 +39,14 @@ build/print/timelapse/showcase -> `showcase`; trailer/server ad -> `trailer`; tu
 automatically from Steam/NVIDIA game names); a server name (EtherealMC, SkyDreamsMC) -> `minecraft` + brand.
 If the game has no profile yet (e.g. Rust, Valorant, Fortnite), create `profiles/<game>.json` by copying
 `default.json` and setting `name`, `game_match` (as in the Steam/NVIDIA game name), `narrator`, `callouts`,
-`marker_callouts` wording and `music_moods` to fit that game; tell the user in one line. Keep `marker_sources` generic
+`marker_callouts` wording and `music_moods` to fit that game; tell the user in one line. Style it after the game too:
+`colors` from its HUD/menus (`accent` = its signature color, e.g. Helldivers 2 yellow, Rust rust-red; keep `text`
+light with a dark `outline` so it reads over gameplay), and `fonts.title` = a free Google Font (OFL) that evokes the
+game's UI, never the game's own font: download it with
+`curl -fL --create-dirs -o profiles/assets/fonts/<File>.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/<family>/<File>.ttf`
+(file names are listed at `https://github.com/google/fonts/tree/main/ofl/<family>`) and set
+`"title": "assets/fonts/<File>.ttf"`. Change `body` only for a very legible font; keep `symbol`. If the download
+fails, leave `"title": "title"` (Impact); a font file that later goes missing renders as Arial Bold. Keep `marker_sources` generic
 (hotkey_log, obs_chapters, steam_timeline, overlap). OBS files carry no game name: identify the game from the frames
 and pass `--profile`.
 **Tone** (plan `tone`): "funny" -> `funny`, "chill" -> `chill`, "epic"/"cinematic" -> `cinematic`, "like a
