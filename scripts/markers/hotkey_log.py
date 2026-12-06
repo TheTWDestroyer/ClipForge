@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from cf import CFError, expand, load_config  # noqa: E402
-from markers import in_window, mk  # noqa: E402
+from markers import TYPES, in_window, mk  # noqa: E402
 
 
 def log_file(cfg):
@@ -30,7 +30,10 @@ def collect(rec, cfg, profile):
                 continue
             t = in_window(rec, e["t"])
             if t is not None:
-                out.append(mk(t, "manual", e.get("label") or "hotkey marker", "hotkey_log", 1.0, 3))
+                typ = e.get("type") or "manual"
+                typ = typ if typ in TYPES else "custom"
+                out.append(mk(t, typ, e.get("label") or "hotkey marker", e.get("source") or "hotkey_log",
+                              e.get("confidence", 1.0), e.get("priority") or (3 if typ == "manual" else 2)))
     return out
 
 

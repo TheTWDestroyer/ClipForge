@@ -86,11 +86,19 @@ Run `py -3 scripts\setup_check.py` any time. It exits non-zero only when somethi
   tag. Keys are set in `config.json`. Pick keys OBS/NVIDIA don't already use.
 - **OBS**: record as *Hybrid MP4* and bind "Add Chapter Marker" for chapters ClipForge reads. Keep the default
   filename format (or set `filename_format`).
+- **OBS highlights script**: see below.
 - **Steam**: Ctrl+F12 adds a timeline marker. Timeline-enabled games add kills/deaths themselves. Steam writes the
   timeline JSON when the game session ends.
 - **NVIDIA**: Highlights named `... - Death.mp4` become death markers on overlapping recordings.
 - **Minecraft**: works from the normal client log; nothing to install. Keep the game and recording PC clocks the same
   (they are, on one PC).
+
+## OBS highlights
+
+An OBS script (OBS 30.2+) that keeps the replay buffer on while you play, saves a named clip after kills, deaths,
+advancements and your hotkey, and marks the recording. ClipForge reads its markers automatically. Install: in OBS,
+Tools > Scripts > Python Settings, pick your Python 3.12 folder; then `+` and choose `obs/clipforge_obs.py`.
+Details, hotkeys and settings: `obs/README.md`.
 
 ## Presets and export sizes
 
