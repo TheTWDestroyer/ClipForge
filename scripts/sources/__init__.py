@@ -63,6 +63,8 @@ def prepare(r, cfg=None):
     if not r["path"] or not Path(r["path"]).is_file():
         raise CFError(f"no playable file for recording {r['id']}")
     r["duration"] = probe(r["path"])["duration"]
+    if r["extra"].get("replay"):  # OBS replay: named by save time, the clip ends there
+        r["start"] = r["extra"]["saved"] - r["duration"]
     if r["source"] == "nvidia":  # markers were built from the estimated duration
         from . import nvidia
         r["markers"] = nvidia.clip_markers(r["duration"], r["extra"].get("event"))

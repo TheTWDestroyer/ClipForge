@@ -60,6 +60,7 @@ assert steam.pb(bytes.fromhex("10dca1421884f39ed2063a03616263")) == {2: [1085660
 import json  # noqa: E402
 import shutil  # noqa: E402
 from markers import hotkey_log  # noqa: E402
+import sources  # noqa: E402
 from sources import obs  # noqa: E402
 import cf  # noqa: E402
 
@@ -79,10 +80,32 @@ with tempfile.TemporaryDirectory() as d:
     rp = Path(d) / "Replay 2026-12-01 21-00-30.mp4"
     cf.run(["ffmpeg", "-f", "lavfi", "-i", "testsrc=s=320x240:r=10:d=30", "-c:v", "libx264", "-preset", "ultrafast", rp])
     shutil.copy(rp, Path(d) / "2026-12-01 20-00-00.mp4")
-    recs = {r["id"].split(":", 1)[1]: r for r in obs.scan({"sources": {"obs": {"folders": [d]}}})}
+    scfg = {"sources": {"obs": {"folders": [d]}}}
+    recs = {r["id"].split(":", 1)[1]: r for r in obs.scan(scfg)}  # no probe here: start is still the save time
     r = recs[rp.name]
-    assert abs(r["start"] - datetime(2026, 12, 1, 21, 0, 0).timestamp()) < 0.5 and abs(r["duration"] - 30) < 0.5, r
+    assert r["extra"].get("replay") and r["start"] == datetime(2026, 12, 1, 21, 0, 30).timestamp(), r
+    sources.prepare(r, scfg)
+    t21 = datetime(2026, 12, 1, 21, 0, 0).timestamp()
+    assert abs(r["start"] - t21) < 0.5 and abs(r["duration"] - 30) < 0.5, r
+    sources.prepare(r, scfg)  # idempotent: start is not shifted again
+    assert abs(r["start"] - t21) < 0.5, r
     n = recs["2026-12-01 20-00-00.mp4"]
+    sources.prepare(n, scfg)
     assert abs(n["start"] - datetime(2026, 12, 1, 20, 0, 0).timestamp()) < 0.5, n
+
+# OBS chapter titles carry the marker type ("Kill: x" / "Chat: x"); plain titles are manual
+from markers import obs_chapters  # noqa: E402
+
+with tempfile.TemporaryDirectory() as d:
+    meta, f = Path(d) / "meta.txt", Path(d) / "c.mp4"
+    meta.write_text(";FFMETADATA1\n" + "".join(
+        f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={i * 2000}\nEND={i * 2000 + 2000}\ntitle={t}\n"
+        for i, t in enumerate(["Start", "Kill: killed Steve", "Chat: <Steve> hi", "my moment"])))
+    cf.run(["ffmpeg", "-f", "lavfi", "-i", "testsrc=s=320x240:r=10:d=8", "-i", meta, "-map_metadata", "1",
+            "-c:v", "libx264", "-preset", "ultrafast", f])
+    ms = obs_chapters.collect({"path": str(f)}, {}, {})
+    assert [(m["time_s"], m["type"], m["label"]) for m in ms] == [
+        (2.0, "kill", "killed Steve"), (4.0, "chat", "<Steve> hi"), (6.0, "manual", "my moment")], ms
+    assert [m["priority"] for m in ms] == [2, 2, 3], ms
 
 print("markers: all checks passed")
