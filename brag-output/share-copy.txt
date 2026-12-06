@@ -1,3 +1,0 @@
-3 hours of gameplay, 0 seconds posted. ClipForge is a Claude Code plugin: say "make a vertical highlight from my last session" and it finds every kill and death, writes the edit, and renders a narrated, captioned short with ffmpeg, all on your own machine. Its OBS script saves a named clip after every kill and death while you play.
-
-Music: Latin Industries by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
