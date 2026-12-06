@@ -7,3 +7,4 @@ music/**/*.ogg
 music/**/*.m4a
 music/**/*.flac
 config.json
+.superpowers/
