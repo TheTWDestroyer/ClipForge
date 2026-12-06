@@ -5,6 +5,7 @@ Usage:
   py -3 tts.py "..." -o line.wav --profile minecraft     # engine/voice/speed from the profile
 """
 import argparse
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cf import CFError, VOICES_DIR, load_profile, main_guard, probe, run  # noqa: E402
 
 PY = sys.executable
+
+
+def piper_module():
+    """Newer piper-tts installs the piper_tts module, older ones piper."""
+    return "piper_tts" if importlib.util.find_spec("piper_tts") else "piper"
 
 
 def synthesize(text, out_wav, engine="piper", voice=None, speed=1.0):
@@ -31,10 +37,10 @@ def synthesize(text, out_wav, engine="piper", voice=None, speed=1.0):
             voice = voice or "en_US-ryan-high"
             model = Path(voice) if voice.endswith(".onnx") else VOICES_DIR / f"{voice}.onnx"
             if not model.is_file():
-                raise CFError(f"Piper voice model missing: {model}\n  fix: {Path(PY).name} -m piper_tts.download_voices "
+                raise CFError(f"Piper voice model missing: {model}\n  fix: {Path(PY).name} -m {piper_module()}.download_voices "
                               f'--download-dir "{VOICES_DIR}" {voice}')
             raw = raw.with_suffix(".wav")
-            p = subprocess.run([PY, "-m", "piper_tts", "-m", str(model), "-f", str(raw), "--length-scale", f"{1 / speed:.3f}"],
+            p = subprocess.run([PY, "-m", piper_module(), "-m", str(model), "-f", str(raw), "--length-scale", f"{1 / speed:.3f}"],
                                input=text, capture_output=True, text=True, encoding="utf-8")
             if p.returncode != 0:
                 raise CFError(f"piper failed (pip install --user piper-tts?):\n{p.stderr[-800:]}")
