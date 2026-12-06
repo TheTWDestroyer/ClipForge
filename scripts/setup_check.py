@@ -16,12 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cf import (AUDIO_EXTS, BUNDLED_MUSIC, CONFIG_FILE, MOODS, MUSIC_DIR, PROFILES_DIR, VOICES_DIR, expand, globbed,  # noqa: E402
-                CFError, PY, find_font, load_config, load_profile)
+                CFError, PY, filmcraft_cli, find_font, load_config, load_profile)
 from tts import piper_module  # noqa: E402
 
 FILTERS = ["drawtext", "xfade", "acrossfade", "scdet", "sidechaincompress", "silencedetect", "astats", "zoompan"]
-FILMCRAFT_CLIS = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/ArtCraft/FilmCraft/filmcraft-cli.exe",
-                  Path(os.environ.get("ProgramFiles", "")) / "ArtCraft/FilmCraft/filmcraft-cli.exe"]
 HOME, APPDATA = Path.home(), Path(os.environ.get("APPDATA", ""))
 
 
@@ -118,6 +116,7 @@ def main():
         f"drop royalty-free tracks into {MUSIC_DIR}\\<mood>\\ (see music/README.md)")
 
     # Config + folders
+    cfg = {}  # the FilmCraft check below still runs when config.json is broken
     try:
         cfg = load_config()
         src = cfg.get("sources", {})
@@ -154,7 +153,7 @@ def main():
 
     # FilmCraft (optional touch-up step, Windows only)
     if sys.platform == "win32":
-        fc = shutil.which("filmcraft-cli") or next((p for p in FILMCRAFT_CLIS if p.is_file()), None)
+        fc = filmcraft_cli(cfg)
         add("FilmCraft (optional touch-ups)", fc, False, str(fc or "not installed"),
             "install the MSI from https://github.com/storytold/filmcraft/releases (see README 'FilmCraft')")
         add("FILMCRAFT_CONTROL_TOKEN", os.environ.get("FILMCRAFT_CONTROL_TOKEN"), False, "",
