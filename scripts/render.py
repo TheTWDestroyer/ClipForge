@@ -5,6 +5,7 @@ Usage:
   py -3 render.py plan.json               # final render
   py -3 render.py plan.json --format 4k   # same edit in another size (youtube, 2k, 4k, shorts, reels, tiktok)
   py -3 render.py plan.json --validate    # validate + print the summary only
+  py -3 render.py plan.json --thumbnail-only   # redo <name>.jpg (e.g. after changing thumbnail.text)
   py -3 render.py plan.json --validate --voice   # + speak the narration, print each line's real start-end
 """
 import argparse
@@ -57,7 +58,8 @@ FORMATS = {"youtube": (1920, 1080), "1080p": (1920, 1080), "2k": (2560, 1440), "
            "4k": (3840, 2160), "2160p": (3840, 2160),
            "vertical": (1080, 1920), "shorts": (1080, 1920), "reels": (1080, 1920), "tiktok": (1080, 1920)}
 PLAN_KEYS = {"format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
-             "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone"}
+             "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone",
+             "thumbnail", "story", "share"}
 
 
 # ---------------------------------------------------------------- plan loading & validation
@@ -231,7 +233,30 @@ def validate(plan, s):
         warn.append(f"total {total:.1f}s is over the {plan['preset']} limit of {s['max_duration']}s")
     if s.get("hook_seconds") and not any(o.get("style") == "hook" for o in plan.get("overlays") or []):
         warn.append(f"{plan['preset']} expects a 'hook' overlay in the first {s['hook_seconds']}s")
+    th = plan.get("thumbnail", {})
+    if th is not False and not (isinstance(th, dict) and (num(th.get("at", 0)) and th.get("at", 0) >= 0)
+                                and isinstance(th.get("text", ""), str) and isinstance(th.get("bake", False), bool)):
+        err.append('thumbnail must be false or {"at": seconds >= 0, "text": str, "bake": true/false}')
+    story = plan.get("story")
+    if story is not None:
+        if not (isinstance(story, dict) and all(k in story for k in STORY_KEYS)
+                and all(strs(story[k]) if k == "moments" else isinstance(story[k], str) and story[k].strip()
+                        for k in STORY_KEYS)):
+            err.append('story must be {"angle", "hook", "outro": non-empty strings, "moments": [non-empty strings]}')
+    elif plan["preset"] != "montage":
+        warn.append("no 'story': write the story first (angle, hook, moments, outro), then pick clips that tell it")
+    sh = plan.get("share")
+    if sh is not None and not (isinstance(sh, dict) and all(strs(sh[k]) for k in ("titles", "hashtags") if k in sh)
+                               and all(isinstance(sh[k], str) for k in ("description", "post", "tiktok") if k in sh)):
+        err.append('share must be {"titles": [str], "description": str, "hashtags": [str], "post": str, "tiktok": str}')
     return err, warn
+
+
+STORY_KEYS = ("angle", "hook", "moments", "outro")
+
+
+def strs(v):
+    return isinstance(v, list) and bool(v) and all(isinstance(x, str) and x.strip() for x in v)
 
 
 # ---------------------------------------------------------------- segments
@@ -574,6 +599,10 @@ def summary(plan, s, clips, durs, starts, total, warnings):
     p = s["profile"]
     lines = [f"Plan: {plan['preset']} | profile {p.get('name')}{' / ' + plan['brand'] if plan.get('brand') else ''} | "
              f"{s['width']}x{s['height']}@{s['fps']} | color {s.get('color')} | total {total:.1f}s"]
+    st = plan.get("story")
+    if st:
+        lines[:0] = [f"Story: {st['angle']}", f"  hook: {st['hook']}", *(f"  - {m}" for m in st["moments"]),
+                     f"  outro: {st['outro']}"]
     for i, (c, d, t) in enumerate(zip(clips, durs, starts)):
         tr = transition_of(c, s) if i else {"type": "-", "duration": 0}
         if "card" in c:
@@ -591,6 +620,137 @@ def summary(plan, s, clips, durs, starts, total, warnings):
     lines.append(f"  music: {m}  captions: {plan.get('captions', 'none')}")
     lines += [f"  warning: {w}" for w in warnings]
     return "\n".join(lines)
+
+
+POSTER_TYPES = ("kill", "death", "achievement")
+
+
+def pick_thumbnail_time(clips, starts, durs, transitions, marks_by_clip, at=None):
+    """Poster frame: explicit `at`, else the first kill/death/achievement + 0.4 s, else the middle of the longest clip.
+    Kept inside a source clip, 0.3 s clear of its ends and of transitions. Returns (t, warning or None)."""
+    src = [i for i, c in enumerate(clips) if "card" not in c]
+    if not src:
+        return 0.0, "no source clips: thumbnail is the first frame"
+    outgoing = [t["duration"] for t in transitions[1:]] + [0]
+    zones = [(starts[i] + transitions[i]["duration"] + 0.3, starts[i] + durs[i] - outgoing[i] - 0.3) for i in src]
+    zones = [(a, b) for a, b in zones if a <= b]
+
+    def safe(t):
+        return min((min(max(t, a), b) for a, b in zones), key=lambda x: abs(x - t)) if zones else t
+
+    longest = max(src, key=lambda i: durs[i])
+    mid = starts[longest] + durs[longest] / 2
+    if at is not None:
+        t = safe(at) if zones else mid
+        return t, None if abs(t - at) < 1e-9 else f"thumbnail.at {at:.2f}s is on a card or transition; using {t:.2f}s"
+    hits = [t0 + t for t0, ms in zip(starts, marks_by_clip) for t, m in ms if m["type"] in POSTER_TYPES]
+    return safe(min(hits) + 0.4 if hits else mid), None
+
+
+def write_thumbnail(video, t, out_jpg, text, s, work):
+    """Full-res frame at t as a JPEG, with optional text (title font, accent box)."""
+    vf = []
+    if text:
+        info = probe(video)
+        vf = ["-vf", text_filter({"text": text, "style": "callout", "scale": 1.75, "position": "lower"},
+                                 s, info["width"], info["height"], work, "thumb")]
+    run(["ffmpeg", "-ss", f"{t:.3f}", "-i", str(video), *vf, "-frames:v", "1", "-q:v", "2", str(out_jpg)], cwd=work)
+
+
+def nb_frames(video):
+    return run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames",
+                "-of", "csv=p=0", str(video)]).stdout.strip()
+
+
+def bake_poster(video, poster, enc, work):
+    """Re-encode with the poster as frame 0 (audio copied); replace the video only if frames and length match."""
+    tmp = video.with_name(video.stem + ".tmp.mp4")
+    run(["ffmpeg", "-i", str(video), "-i", str(poster), "-filter_complex", "[0:v][1:v]overlay=enable='eq(n,0)'[v]",
+         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-c:a", "copy",
+         "-movflags", "+faststart", str(tmp)], cwd=work)
+    if nb_frames(tmp) != nb_frames(video) or abs(probe(tmp)["duration"] - probe(video)["duration"]) > 0.05:
+        tmp.unlink()
+        raise CFError(f"baking the thumbnail changed the video length; kept the original: {video}")
+    tmp.replace(video)
+
+
+def bakes(th, total):
+    """Bake the poster as frame 0? Asked for, or by default up to 180 s (a long video would double its encode)."""
+    return th.get("bake", total <= 180)
+
+
+def thumbnail(out, plan, s, clips, starts, durs, total, marks_by_clip, work, enc, log, bake_ok=True):
+    """<name>.jpg next to the video; bake it as frame 0 when asked, or by default for videos up to 180 s."""
+    th = plan.get("thumbnail") or {}
+    trans = [transition_of(c, s) if i else {"type": "cut", "duration": 0} for i, c in enumerate(clips)]
+    t, w = pick_thumbnail_time(clips, starts, durs, trans, marks_by_clip, th.get("at"))
+    if w:
+        log(f"warning: {w}")
+    jpg = out.with_suffix(".jpg")
+    bake = bake_ok and bakes(th, total)
+    if bake:
+        write_thumbnail(out, t, work / "poster.jpg", None, s, work)  # no text, so frame 0 matches the video
+        bake_poster(out, work / "poster.jpg", enc, work)
+    write_thumbnail(out, t, jpg, th.get("text"), s, work)
+    why = "baked" if bake else "jpg only: video > 180 s" if bake_ok and total > 180 and "bake" not in th else "jpg only"
+    log(f"thumbnail: {t:.2f}s ({why})")
+
+
+def chapters(clips, starts, total, marks_by_clip, story):
+    """YouTube chapters: (0, "Intro"), then markers >= 10 s apart and >= 10 s before the end; [] unless 3 fit."""
+    moments = (story or {}).get("moments") or []
+    out = [(0.0, "Intro")]
+    for t, m in sorted(((t0 + t, m) for t0, ms in zip(starts, marks_by_clip) for t, m in ms), key=lambda x: x[0]):
+        if t - out[-1][0] >= 10 and total - t >= 10:
+            k = len(out) - 1
+            out.append((t, m.get("label") or (moments[k] if k < len(moments) else m["type"].title())))
+    return out if len(out) >= 3 else []
+
+
+def mmss(t):
+    t = int(t)
+    return f"{t // 3600}:{t // 60 % 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
+
+
+def write_share(out_mp4, plan, chapters, music_credit):
+    """<name>.share.md next to the video: titles, description (+ chapters, music credit), hashtags, posts, files."""
+    out_mp4 = Path(out_mp4)
+    sh = plan.get("share") or {}
+    tags = ["#" + h.lstrip("#") for h in sh.get("hashtags") or []]
+    L = [f"# {out_mp4.stem}", "", "## Titles"]
+    if sh.get("titles"):
+        L += [f"- {t}" + (f"  (warning: {len(t)} chars, YouTube cuts at 70)" if len(t) > 70 else "") for t in sh["titles"]]
+    else:
+        L.append("(titles weren't written: add `share` to the plan and re-render)")
+    L += ["", "## Description", ""]
+    if sh.get("description"):
+        L += [sh["description"], ""]
+    if tags:
+        L += [" ".join(tags[:3]), ""]  # YouTube shows the first 3 description hashtags above the title
+    if chapters:
+        L += ["Chapters:"] + [f"{mmss(t)} {label}" for t, label in chapters] + [""]
+    if music_credit:
+        L += [music_credit, ""]
+    L += ["## Hashtags", "", " ".join(tags[:15]) + ("  (YouTube ignores all hashtags past 15)" if len(tags) > 15 else ""), ""]
+    post = sh.get("post", "")
+    L += ["## Post", "", post + (f"  (warning: {len(post)} chars, over 280)" if len(post) > 280 else ""), ""]
+    L += ["## TikTok/Reels caption", "", sh.get("tiktok") or post, ""]
+    L += ["## Files", ""] + [f"- {f.name}" for f in (out_mp4, out_mp4.with_suffix(".jpg"), out_mp4.with_suffix(".srt"))
+                            if f.exists()]
+    path = out_mp4.with_name(out_mp4.stem + ".share.md")
+    path.write_text("\n".join(L) + "\n", encoding="utf-8")
+    return path
+
+
+def srt_time(t):
+    ms = round(t * 1000)
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+def write_srt(caps, path):
+    caps = sorted(caps, key=lambda c: c["start"])
+    Path(path).write_text("\n".join(f"{k}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['text']}\n"
+                                   for k, c in enumerate(caps, 1)), encoding="utf-8")
 
 
 OTIO_COLORS = {"kill": "RED", "death": "PURPLE", "achievement": "YELLOW", "manual": "GREEN", "highlight": "CYAN",
@@ -648,7 +808,7 @@ def voice_of(plan, s):
     return tts.voice_settings(deep_merge(s["profile"].get("voice", {}), plan.get("voice") or {}))
 
 
-def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None, log=print):
+def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None, log=print, thumbnail_only=False):
     plan = load_plan(plan_path)
     if fmt:
         plan["format"] = fmt
@@ -686,6 +846,17 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         return None
 
     scale = 0.4 if preview else 1
+    if thumbnail_only:  # redo <name>.jpg from the existing render (estimated timeline), no video work
+        out = abspath(plan, Path(plan["output"]) if plan.get("output") else default_output(plan, plan["preset"]))
+        out = out.with_name(out.stem + "_preview.mp4") if preview else out
+        if not out.is_file():
+            raise CFError(f"--thumbnail-only needs an existing render: {out}")
+        starts, total = timeline(clips, est, s)
+        work = out.parent / ".clipforge_work" / out.stem.removesuffix("_preview")
+        work.mkdir(parents=True, exist_ok=True)
+        thumbnail(out, plan, s, clips, starts, est, total, [clip_markers(c, src, marks) for c in clips], work, [], log,
+                  bake_ok=False)
+        return out.with_suffix(".jpg")
     W, H = (int(s["width"] * scale) // 2 * 2, int(s["height"] * scale) // 2 * 2)
     fps = s["fps"]
     out = Path(plan["output"]) if plan.get("output") else default_output(plan, plan["preset"])
@@ -722,9 +893,10 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     caps = (transcript_captions(plan, clips, starts, s) if cap == "transcript" else
             narration_captions(narr_lines, s) if cap == "narration" else
             srt_captions(abspath(plan, cap)) if cap != "none" else [])
+    subs = place(caps, starts, total)
     ac = plan.get("auto_callouts", s.get("auto_callouts", False))
     if ac:
-        caps += auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
+        caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
     texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
     vchain = [text_filter(o, s, W, H, work, n) for n, o in enumerate(texts)]
 
@@ -781,7 +953,14 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         audio = [(n, f) for n, f in (("Narration", narr), ("Music", bed)) if f]
         tl_marks = [(t0 + t, m) for c, t0 in zip(clips, starts) for t, m in clip_markers(c, src, marks)]
         write_otio(out.with_suffix(".otio"), clips, durs, starts, fps, s, audio, tl_marks)
-    log(f"done: {out}  ({probe(out)['duration']:.1f}s)")
+    marks_by_clip = [clip_markers(c, src, marks) for c in clips]
+    if plan.get("thumbnail", {}) is not False:
+        thumbnail(out, plan, s, clips, starts, durs, total, marks_by_clip, work, enc, log)
+    if subs:
+        write_srt(subs, out.with_suffix(".srt"))
+    share = write_share(out, plan, chapters(clips, starts, total, marks_by_clip, plan.get("story")),
+                        music.credit(track) if track else None)
+    log(f"done: {out}  ({probe(out)['duration']:.1f}s)\nshare: {share}")
     return out
 
 
@@ -792,8 +971,9 @@ def main():
     ap.add_argument("--validate", action="store_true", help="check the plan and print the summary only")
     ap.add_argument("--format", choices=sorted(FORMATS), help="export size, overrides the plan: youtube/1080p, 2k/1440p, 4k, shorts/reels/tiktok/vertical")
     ap.add_argument("--voice", action="store_true", help="with --validate: speak the narration and print each line's real timing")
+    ap.add_argument("--thumbnail-only", action="store_true", help="only redo <name>.jpg from the existing render")
     a = ap.parse_args()
-    render(a.plan, a.preview, a.validate, a.voice, a.format)
+    render(a.plan, a.preview, a.validate, a.voice, a.format, thumbnail_only=a.thumbnail_only)
 
 
 if __name__ == "__main__":

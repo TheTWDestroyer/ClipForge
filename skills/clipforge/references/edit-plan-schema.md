@@ -23,7 +23,9 @@ Relative paths resolve against the plan file's folder. Times are seconds.
   ],
   "narration": [ { "text": "Welcome back to Ethereal.", "start": 0.3 } ],
   "music": { "mood": "hype" },
-  "captions": "narration"
+  "captions": "narration",
+  "story": { "angle": "one-heart castle clutch", "hook": "1 heart left...", "moments": ["the clutch", "the nether"], "outro": "Join EtherealMC" },
+  "share": { "titles": ["1 HEART CLUTCH", "Castle clutch", "I almost lost it all"], "description": "Day 2 siege on the castle.", "hashtags": ["#minecraft", "#clutch", "#shorts"], "post": "1 heart left. Castle clutch." }
 }
 ```
 
@@ -52,6 +54,9 @@ Relative paths resolve against the plan file's folder. Times are seconds.
 | `auto_callouts` | bool or list of types | preset | callouts for markers inside clips, e.g. `["kill"]` |
 | `end_card` | bool | preset | append the profile's end card (link / IP / Discord) |
 | `logo` | bool | `true` | watermark the profile logo (skipped with a warning if the file is missing) |
+| `thumbnail` | `false` / object | `{}` (auto) | `{"at": output s, "text": "3-5 words", "bake": bool}`. Poster time: `at` (moved off cards/transitions to the nearest safe frame, with a warning), else first kill/death/achievement marker + 0.4 s, else middle of the longest clip. Writes `<name>.jpg` next to the MP4 (text in the title font on the accent box). `bake` puts the poster (no text) as frame 0 of the video; default true when the video is <= 180 s, longer gets the jpg only (summary says so). `render.py <plan> --thumbnail-only` redoes just the jpg from the existing render |
+| `story` | object | none | `{"angle", "hook", "moments": [str], "outro"}`, all four required when present. Printed first in the summary; missing = warning for every preset except `montage`. `moments` label chapters when a marker has no label |
+| `share` | object | none | `{"titles": [3 str], "description", "hashtags": [str], "post", "tiktok"?}`, written by Claude. Every render writes `<name>.share.md`: Titles (warns > 70 chars), Description (your text, first 3 hashtags, `Chapters:` from markers, then the music credit for bundled CC BY tracks, required by the license), Hashtags (<= 15), Post (X/Discord, warns > 280 chars), TikTok/Reels caption, Files. Chapters follow YouTube rules: 0:00 first, >= 3, each >= 10 s, else none |
 | `notes` | any | | free text for yourself; ignored |
 
 ## Clips
@@ -106,4 +111,4 @@ each line's real start-end without rendering video: check timing with it after w
 
 `render.py` prints a timeline summary (each clip's start on the output, length, transition, effects) and warnings
 (over the preset length, missing hook, missing logo or music). A final render also writes `<name>.otio`
-(OpenTimelineIO) with the cuts, speeds, narration and music tracks, plus all markers inside the clips.
+(OpenTimelineIO) with the cuts, speeds, narration and music tracks, plus all markers inside the clips. It also writes `<name>.jpg` (thumbnail), `<name>.share.md`, and `<name>.srt` whenever captions were burned.

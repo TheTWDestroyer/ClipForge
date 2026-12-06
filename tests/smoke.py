@@ -5,6 +5,7 @@ Run: py -3 tests/smoke.py   (needs ffmpeg; ~1 minute). Leaves its files in a tem
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,7 +48,8 @@ cfg = {"player_name": "Player123", "work_dir": str(T / "work"),
 prof = json.loads((ROOT / "profiles" / "minecraft.json").read_text(encoding="utf-8"))
 prof["marker_sources"].append("vision_detect")
 (T / "test_profile.json").write_text(json.dumps(prof), encoding="utf-8")
-env = dict(os.environ, CLIPFORGE_CONFIG=str(T / "config.json"))
+(T / "nomusic").mkdir()
+env = dict(os.environ, CLIPFORGE_CONFIG=str(T / "config.json"), CLIPFORGE_MUSIC=str(T / "nomusic"))  # bundled music
 
 
 def py(*args):
@@ -67,7 +69,7 @@ assert an["contact_sheets"] and any(c["must_include"] for c in an["candidates"])
 # 2. short-highlight preview with narration, captions and auto callouts
 analysis = "rec/output/2026-12-01 21-00-00.analysis/analysis.json"
 plan = {"source": str(REC), "preset": "short-highlight", "profile": str(T / "test_profile.json"), "title": "smoke",
-        "analysis": analysis, "music": False, "captions": "narration",
+        "analysis": analysis, "music": "hype", "captions": "narration",
         "clips": [{"in": 1, "out": 7}, {"in": 17, "out": 26, "transition": {"type": "slideup", "duration": 0.3}},
                   {"in": 40, "out": 48, "transition": "fade"}],
         "overlays": [{"text": "Wait for it...", "style": "hook", "start": 0, "end": 2}],
@@ -77,6 +79,25 @@ py(SCRIPTS / "render.py", "short.plan.json", "--preview")
 out = T / "rec/output/smoke_short-highlight_preview.mp4"
 info = probe(out)
 assert (info["width"], info["height"]) == (432, 768) and 20 < info["duration"] < 24, info
+# thumbnail baked as frame 0: frame 0 matches the poster jpg better than frame 1 does
+jpg = out.with_suffix(".jpg")
+assert jpg.is_file(), jpg
+
+
+def gray(*args):
+    import numpy as np
+    raw = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", *map(str, args), "-vf", "scale=64:64,format=gray",
+                          "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).astype(float)
+
+
+poster = gray("-i", jpg)
+d0 = abs(gray("-i", out) - poster).mean()
+d1 = abs(gray("-i", out, "-ss", "0.04") - poster).mean()  # output-side -ss: the next frame after the poster
+assert d0 < d1, (d0, d1)
+share = out.with_name(out.stem + ".share.md").read_text(encoding="utf-8")
+assert "Music: " in share and "CC BY 4.0" in share.split("## Description")[1].split("## Hashtags")[0], share
+assert "smoke_short-highlight_preview.jpg" in share and out.with_suffix(".srt").is_file(), share
 log = py(SCRIPTS / "render.py", "short.plan.json", "--validate", "--voice")  # real narration timing, no video
 assert "voice   0.50-" in log, log
 py(SCRIPTS / "render.py", "short.plan.json", "--preview", "--format", "youtube")  # vertical edit -> landscape

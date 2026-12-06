@@ -15,7 +15,7 @@ NVIDIA/Steam saved clips, OBS chapters, audio peaks and what Claude sees in the 
 Claude finds the footage (OBS, Steam Game Recording, NVIDIA app, any file), collects moments (Minecraft logs, Steam
 timeline markers, your hotkey markers, OBS chapters, saved clips, audio peaks, optional visual cues), looks at
 sampled frames, writes an **edit plan** (JSON), renders a low-res preview, then the final MP4. A `.otio` timeline
-for FilmCraft or any other editor is written next to it.
+for FilmCraft or any other editor is written next to it, with a thumbnail `.jpg`, a `.share.md` (titles, description, chapters, hashtags) and an `.srt` when captions are burned.
 
 ## Pipeline
 

@@ -73,6 +73,7 @@ It prints the analysis.json path, marker counts, and contact-sheet paths.
 
 ## 5. Choose clips (selection rules)
 
+- **Story first.** Before choosing clips, write `story`: the angle (what makes this session worth watching), the hook (first 2 s), 2-4 key moments (from markers/frames) and the outro. Then choose clips that tell it. The narration script (step 6) follows these beats.
 - **Markers are anchors.** Build clips around them with the profile's pre/post-roll (`candidates` already applied it:
   kill 4 s before / 2 s after, death 5/1, achievement 2/3, manual 5/3). Trim or extend by what the frames show.
 - **Manual markers (hotkey, Steam Ctrl+F12, OBS chapters) are must-include**, unless the user says otherwise.
@@ -114,7 +115,9 @@ When narration is on, write the voice-over script yourself, from what you actual
 3. Final: `py -3 SCRIPTS/render.py <plan>` (`--format 4k`, `--format shorts`... for each extra size; text, zooms and
    callouts scale to the size, and a landscape edit exported vertical fills the frame with a blurred background). Output goes to `output/` next to the source (stitched Steam footage:
    `~/Videos/ClipForge`). An `.otio` timeline with markers is written next to the MP4.
-4. Report the MP4 path, its length, and anything skipped (no music tracks, missing logo...).
+4. Look at the `.jpg` thumbnail. For YouTube set `thumbnail.text` (3-5 words, the hook) and run `py -3 SCRIPTS/render.py <plan> --thumbnail-only`.
+5. Write `share` in the plan's tone: 3 titles in the tone, a description that adds context and doesn't repeat the title, hashtags (the game, the genre, #shorts for vertical, the brand). If a trending lookup ran earlier, use its title patterns and top tags. Render, then show the user the `.share.md` path. Bundled music's credit is already in it: tell them to keep it in the description.
+6. Report the MP4 path, its length, and anything skipped (no music tracks, missing logo...).
    For changes ("shorter", "no music", "swap clip 3"), edit the plan and re-render. Don't re-analyze.
 
 ## 8. FilmCraft touch-ups (optional)
