@@ -20,7 +20,8 @@
     "obs": {
       "enabled": true,
       "folders": [],
-      "filename_format": "%Y-%m-%d %H-%M-%S"
+      "filename_format": "%Y-%m-%d %H-%M-%S",
+      "replay_prefix": "Replay"
     },
     "steam": {
       "enabled": true,
@@ -38,6 +39,19 @@
     "generic": {
       "enabled": true
     }
+  },
+  "live": {
+    "auto_replay_buffer": true,
+    "stop_on_unhook": false,
+    "save_types": [
+      "kill",
+      "death",
+      "achievement",
+      "manual"
+    ],
+    "post_roll": 3,
+    "min_gap": 8,
+    "poll_ms": 500
   },
   "markers": {
     "minecraft_log": {
