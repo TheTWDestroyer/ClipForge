@@ -13,6 +13,7 @@ from .tail import LogTail
 
 LIVE = {"auto_replay_buffer": True, "stop_on_unhook": False, "save_types": ["kill", "death", "achievement", "manual"],
         "post_roll": 3, "min_gap": 8, "poll_ms": 500}
+MAX_SPAN = 15  # shortcut: keeps a burst's first event inside OBS's default 20 s replay buffer; make it a setting if users shorten the buffer
 
 
 class Engine:
@@ -85,9 +86,10 @@ class Engine:
         with open(self.file, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(e) + "\n")
         live = self.live()
-        if save and type in live["save_types"] and t >= self.last_save + live["min_gap"]:
+        if save and type in live["save_types"]:
             self.pending.append(e)
-            self.due = max(self.due or 0, t + live["post_roll"])
+            gap = self.last_save + live["min_gap"]  # defer, never drop, events that come too soon after a save
+            self.due = min(max(self.due or 0, t + live["post_roll"], gap), max(self.pending[0]["t"] + MAX_SPAN, gap))
         return [{"do": "marker", "event": e}, {"do": "chapter", "name": f"{type.capitalize()}: {label}"}]
 
     def _save(self):

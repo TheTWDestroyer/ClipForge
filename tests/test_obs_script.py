@@ -18,7 +18,11 @@ state = {"replay_active": True, "recording": True, "chapters": [], "saves": 0, "
 
 
 class Src:
-    pass
+    def __init__(self, uuid="u1", hooked=False):
+        self.name, self.uuid, self.hooked = "Game Capture", uuid, hooked
+
+
+state["sources"], state["connects"] = [Src()], []
 
 
 def active():
@@ -50,12 +54,20 @@ fake.obs_data_array_release = lambda a: None
 fake.obs_hotkey_register_frontend = _hk
 fake.obs_hotkey_load = fake.obs_data_set_array = lambda *a: None
 fake.obs_hotkey_save = lambda h: None
-fake.obs_enum_sources = lambda: [Src()]
-fake.obs_source_get_name = lambda s: "Game Capture"
+fake.obs_enum_sources = lambda: list(state["sources"])
+fake.obs_source_get_name = lambda s: s.name
+fake.obs_source_get_uuid = lambda s: s.uuid
 fake.obs_source_get_unversioned_id = lambda s: "game_capture"
-fake.obs_source_get_signal_handler = lambda s: "sh"
+fake.obs_source_get_signal_handler = lambda s: s.uuid
+fake.obs_source_get_proc_handler = lambda s: s
+fake.proc_handler_call = lambda h, name, cd: cd.update(hooked=h.hooked, title="Minecraft* 1.21.1 - Singleplayer",
+                                                       executable="javaw.exe") or True  # real proc_handler_call returns a bool
+fake.calldata_create = dict
+fake.calldata_destroy = lambda cd: None
+fake.calldata_bool = lambda cd, k: cd[k]
 fake.source_list_release = lambda s: None
-fake.signal_handler_connect = lambda sh, sig, cb: state["signals"].__setitem__(sig, cb)
+fake.signal_handler_connect = lambda sh, sig, cb: (state["signals"].__setitem__(sig, cb),
+                                                   state["connects"].append((sh, sig)))
 fake.calldata_string = lambda cd, k: cd[k]
 fake.obs_frontend_add_event_callback = state["event_cbs"].append
 fake.timer_add = lambda fn, ms: state["timers"].append(fn)
@@ -175,5 +187,23 @@ with tempfile.TemporaryDirectory() as d:
     settings["game"] = "Rust"
     mod.script_update(settings)
     assert eng.game == "Rust"
+
+    # 10. sources are tracked by uuid: a second "Game Capture" (same name) gets hooked too
+    state["sources"].append(Src("u2"))
+    state["connects"].clear()
+    on_event(fake.OBS_FRONTEND_EVENT_SCENE_CHANGED)
+    assert ("u2", "hooked") in state["connects"], state["connects"]
+
+    # 11. already hooked at load: game is read from the source, no signal needed
+    state["sources"], state["timers"], state["event_cbs"] = [Src("u3", hooked=True)], [], []
+    mod2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod2)
+    s2 = {}
+    mod2.script_defaults(s2)
+    mod2.script_load(s2)
+    mod2.script_update(s2)
+    with contextlib.redirect_stdout(io.StringIO()):
+        state["timers"][0]()
+    assert mod2.S["engine"].game == "Minecraft 1.21.1", mod2.S["engine"].game
 
 print("obs script: all checks passed")

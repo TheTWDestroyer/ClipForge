@@ -102,11 +102,15 @@ with tempfile.TemporaryDirectory() as d:
     clock[0] += 3.1
     saves = [a for a in eng.tick() if a["do"] == "save"]
     assert len(saves) == 1 and saves[0]["label"] == "Manual", saves
-    clock[0] += 2  # inside min_gap after a save, and "mark moment" (save=False): markers only
+    ls = clock[0]  # last save; min_gap 8
+    clock[0] += 2  # inside min_gap after a save: deferred (not dropped); save=False is markers only
     eng.mark("manual", "again", "obs_live:hotkey")
     eng.mark("manual", "mark only", "obs_live:hotkey", save=False)
-    clock[0] += 10
+    clock[0] = ls + 7.9
     assert "save" not in kinds(eng.tick())
+    clock[0] = ls + 8.1
+    saves = [a for a in eng.tick() if a["do"] == "save"]
+    assert len(saves) == 1 and [e["label"] for e in saves[0]["events"]] == ["again"], saves
 
     # 5. other game: no minecraft_log in its profile
     clock[0] += 60
@@ -114,6 +118,24 @@ with tempfile.TemporaryDirectory() as d:
     say("[System] [CHAT] Steve was slain by Player123")
     assert other.tick() == []
     assert kinds(other.mark("manual", "x", "obs_live:hotkey")) == ["marker", "chapter"]
+
+    # 5b. burst cap: a long run of kills still saves within MAX_SPAN (15 s) of the first
+    eng.tick()  # drain step 5's kill line (eng tails the same log) and let its save fire
+    clock[0] += 60
+    eng.tick()
+    t0, markers, saves = clock[0], 0, []
+    for i in range(15):
+        say("[System] [CHAT] Steve was slain by Player123")
+        acts = eng.tick()
+        markers += kinds(acts).count("marker")
+        saves += [(clock[0], a) for a in acts if a["do"] == "save"]
+        clock[0] += 2.5
+    assert markers == 15, markers
+    assert saves and saves[0][0] <= t0 + 15, (t0, saves[:1])
+    for _ in range(40):  # drain the deferred rest
+        clock[0] += 1
+        saves += [(clock[0], a) for a in eng.tick() if a["do"] == "save"]
+    assert len(saves) >= 2 and sum(len(a["events"]) for _, a in saves) == 15, saves
 
     # 6. round trip through markers.jsonl
     for line in mj.read_text().splitlines():

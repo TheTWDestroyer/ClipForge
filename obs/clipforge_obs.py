@@ -63,12 +63,17 @@ def connect_sources():
         return
     srcs = obs.obs_enum_sources()
     for s in srcs or []:
-        name = obs.obs_source_get_name(s)
-        if obs.obs_source_get_unversioned_id(s) == "game_capture" and name not in S["connected"]:
+        uid = obs.obs_source_get_uuid(s)
+        if obs.obs_source_get_unversioned_id(s) == "game_capture" and uid not in S["connected"]:
             sh = obs.obs_source_get_signal_handler(s)
             obs.signal_handler_connect(sh, "hooked", on_hooked)
             obs.signal_handler_connect(sh, "unhooked", on_unhooked)
-            S["connected"].add(name)
+            S["connected"].add(uid)
+            # already hooked (script reload, OBS started after the game): no signal will come, so ask
+            cd = obs.calldata_create()
+            if obs.proc_handler_call(obs.obs_source_get_proc_handler(s), "get_hooked", cd) and obs.calldata_bool(cd, "hooked"):
+                on_hooked(cd)
+            obs.calldata_destroy(cd)
     obs.source_list_release(srcs)
 
 

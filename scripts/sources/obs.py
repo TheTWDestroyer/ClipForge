@@ -4,7 +4,7 @@ Chapter markers in hybrid MP4 are read by markers/obs_chapters.py."""
 import re
 from datetime import datetime
 
-from cf import CFError, globbed, probe
+from cf import globbed
 from . import VIDEO_EXTS, local_ts, rec
 
 
@@ -26,12 +26,8 @@ def scan(cfg):
                 start = local_ts(datetime.strptime(m[0], fmt))
             except (TypeError, ValueError):
                 start = getattr(st, "st_birthtime", st.st_ctime)
-            duration = max(0.0, st.st_mtime - start)
-            if m and f.stem.startswith(replay):  # replays are named by save time: the clip ends there
-                try:
-                    duration = probe(f)["duration"]
-                    start -= duration
-                except CFError:
-                    pass
-            out.append(rec(f"obs:{f.name}", "obs", "recording", f, start, duration))
+            # replays are named by save time; sources.prepare moves start back by the probed duration
+            saved = start if m and f.stem.startswith(replay) else None
+            out.append(rec(f"obs:{f.name}", "obs", "recording", f, start, max(0.0, st.st_mtime - start),
+                           replay=saved is not None, saved=saved))
     return out
