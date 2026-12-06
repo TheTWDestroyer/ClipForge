@@ -7,7 +7,8 @@
 Folders: `config.json` `sources.obs.folders` (auto-detected from OBS `basic.ini`). The start comes from the
 filename timestamp, found anywhere in the name, so `Replay 2025-07-12 22-27-54.mkv` works too. The pattern is
 `filename_format` (Python strftime; OBS default `%CCYY-%MM-%DD %hh-%mm-%ss` = `%Y-%m-%d %H-%M-%S`). Fallback:
-file creation time. OBS files have no game name. Chapters: `markers/obs_chapters.py`.
+file creation time. Replay-buffer files (stem starts with `sources.obs.replay_prefix`, default `Replay`) are named by
+save time, so start = name time - probed duration. OBS files have no game name. Chapters: `markers/obs_chapters.py`.
 
 ## Steam Game Recording (`steam.py`)
 Folder: `.../Steam/userdata/<id>/gamerecordings`. Reverse-engineered layout (Steam client, 2026):
