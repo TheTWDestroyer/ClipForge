@@ -9,8 +9,11 @@ ids returned by earlier ones as {"$": "<step name>.<path>"}.
 """
 import argparse
 import json
+import queue
 import subprocess
 import sys
+import tempfile
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -21,33 +24,63 @@ from cf import CFError, filmcraft_cli, load_config, main_guard, probe  # noqa: E
 class Session:
     """One headless FilmCraft engine; state (project, ids) lives as long as the process."""
 
-    def __init__(self, cli):
-        self.cli, self.n = cli, 0
+    def __init__(self, cli, timeout=600):
+        self.cli, self.n, self.timeout = cli, 0, timeout  # timeout: seconds one command may take
 
     def __enter__(self):
+        self.err = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
         self.p = subprocess.Popen([str(self.cli), "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
-        self._rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                 "clientInfo": {"name": "clipforge", "version": "1"}})
-        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
-        self.p.stdin.flush()
+                                  stderr=self.err, text=True, encoding="utf-8", errors="replace")
+        self.lines = queue.Queue()
+        threading.Thread(target=lambda: [self.lines.put(ln) for ln in iter(self.p.stdout.readline, "")] + [self.lines.put("")],
+                         daemon=True).start()
+        try:
+            self._rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                     "clientInfo": {"name": "clipforge", "version": "1"}})
+            self._send({"jsonrpc": "2.0", "method": "notifications/initialized"}, "initialize")
+        except BaseException:
+            self.__exit__()
+            raise
         return self
 
     def __exit__(self, *exc):
-        self.p.stdin.close()
         try:
+            self.p.stdin.close()
             self.p.wait(10)
-        except subprocess.TimeoutExpired:
+        except (OSError, subprocess.TimeoutExpired):
             self.p.kill()
+        self.err.close()
+
+    def _died(self, what):
+        try:
+            code = self.p.wait(2)
+        except subprocess.TimeoutExpired:
+            code = None
+        self.err.seek(0)
+        tail = " | ".join(self.err.read().strip().splitlines()[-3:])
+        return CFError(f"FilmCraft stopped during {what} (exit code {code})" + (f": {tail}" if tail else ""))
+
+    def _send(self, msg, what):
+        try:
+            self.p.stdin.write(json.dumps(msg) + "\n")
+            self.p.stdin.flush()
+        except OSError:
+            raise self._died(what) from None
 
     def _rpc(self, method, params):
         self.n += 1
-        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params}) + "\n")
-        self.p.stdin.flush()
+        what = params.get("arguments", {}).get("id", method) if isinstance(params, dict) else method
+        self._send({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params}, what)
         while True:
-            line = self.p.stdout.readline()
+            try:
+                line = self.lines.get(timeout=self.timeout)
+            except queue.Empty:
+                self.p.kill()
+                raise CFError(f"FilmCraft didn't answer {what} within {self.timeout} s: stopped it") from None
             if not line:
-                raise CFError(f"FilmCraft stopped while running {method} (exit code {self.p.poll()})")
+                raise self._died(what)
+            if not line.startswith("{"):
+                continue  # a notice, not a protocol message
             r = json.loads(line)
             if r.get("id") == self.n:
                 return r
@@ -102,11 +135,14 @@ def editable_for(plan, cfg, log=print):
     return bool(on)
 
 
-def paths(prep):
-    """(<name>.fcproj, <name>.mp4 base, work dir): the project sits next to where the MP4 goes, same stem."""
+def paths(prep, fmt=None):
+    """(<name>.fcproj, <name>.mp4 base, work dir): the project sits next to where the MP4 goes, same stem.
+    A plan-named output gets _<format> for --format, so each size keeps its own project."""
     import render
     plan = prep["plan"]
     mp4 = render.abspath(plan, Path(plan["output"]) if plan.get("output") else render.default_output(plan, plan["preset"]))
+    if plan.get("output") and fmt:
+        mp4 = mp4.with_name(f"{mp4.stem}_{fmt}{mp4.suffix}")
     return mp4.with_suffix(".fcproj"), mp4, mp4.parent / ".clipforge_work" / mp4.stem
 
 
@@ -115,7 +151,7 @@ def build(plan_path, fmt=None, force=False, open_app=True, log=print):
     import render
     cli = filmcraft_cli(load_config()) or _missing()
     prep = render.prepare(plan_path, fmt, log)
-    proj, _, work = paths(prep)
+    proj, _, work = paths(prep, fmt)
     stamp = work / "filmcraft_built.txt"  # mtime of the project as ClipForge last saved it
     if not force and proj.is_file() and (not stamp.is_file() or proj.stat().st_mtime > float(stamp.read_text()) + 1):
         raise CFError(f"the FilmCraft project has edits newer than the last build: {proj}. "
@@ -144,7 +180,7 @@ def export(plan_path, fmt=None, log=print):
     import render
     cli = filmcraft_cli(load_config()) or _missing()
     prep = render.prepare(plan_path, fmt, log)
-    proj, mp4, work = paths(prep)
+    proj, mp4, work = paths(prep, fmt)
     if not proj.is_file():
         raise CFError(f"no FilmCraft project yet: run build first ({proj})")
     log(f"exporting {proj} (saved {datetime.fromtimestamp(proj.stat().st_mtime):%Y-%m-%d %H:%M:%S})")

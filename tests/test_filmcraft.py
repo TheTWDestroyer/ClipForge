@@ -46,6 +46,25 @@ try:
 except CFError as e:
     assert "step 2 (timeline.place)" in str(e) and "boom" in str(e), e
 
+# a FilmCraft that crashes, prints junk or hangs must give a clear error, never a raw crash or a hang
+if sys.platform == "win32":
+    import tempfile
+    D = Path(tempfile.mkdtemp(prefix="clipforge_fakefc_"))
+    (D / "junk.bat").write_text("@echo off\necho not json\necho boom 1>&2\nexit /b 3\n")
+    (D / "hang.bat").write_text("@echo off\nping -n 30 127.0.0.1 >nul\n")
+    for bat, want in (("junk.bat", "boom"), ("hang.bat", "didn't answer")):
+        try:
+            with filmcraft.Session(D / bat, timeout=3) as fc:
+                fc.run("file.newProject", {"name": "t"})
+            raise AssertionError(f"{bat}: must raise")
+        except CFError as e:
+            assert want in str(e), (bat, e)
+
+# one project per format, even when the plan names its output
+prep = {"plan": {"output": "F:/Recording stuff/out/my edit.mp4", "preset": "montage", "format": "shorts"}}
+assert filmcraft.paths(prep, "shorts")[0].name == "my edit_shorts.fcproj", filmcraft.paths(prep, "shorts")
+assert filmcraft.paths(prep, None)[0].name == "my edit.fcproj"
+
 cli = filmcraft_cli({})
 if cli:
     with filmcraft.Session(cli) as fc:
