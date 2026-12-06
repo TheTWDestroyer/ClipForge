@@ -7,6 +7,7 @@ locally with ffmpeg; the only optional online step is edge-tts narration.
 /clipforge make a 45s vertical highlight from my last Minecraft session, focus on kills and deaths, hype music, narrator intro
 /clipforge 3 minute Rust raid recap for YouTube in 4K, funny narration
 /clipforge turn my last Destiny 2 clip into a YouTube video and a TikTok
+/clipforgeslim 5 minute montage from my last session, only kills   # same output, fewer tokens
 ```
 
 ## Examples

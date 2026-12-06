@@ -2,7 +2,7 @@
 
 Usage:
   py -3 analyze.py <file-or-recording-id> [--profile minecraft] [--brand X] [--every 3] [--max-frames 300]
-                   [--transcribe] [--model base] [--scenes|--no-scenes] [--no-frames]
+                   [--transcribe] [--model base] [--scenes|--no-scenes] [--no-frames] [--slim]
 Output: <output dir>/<name>.analysis/analysis.json, frames/f_00001.jpg..., sheets/sheet_001.jpg...
 """
 import argparse
@@ -149,20 +149,34 @@ def candidates(marks, moments, duration, rolls):
     return out
 
 
+def brief(result, outdir, top=25):
+    """Compact summary for /clipforgeslim: top candidates, loud moments, and only the sheets that show them."""
+    cands = sorted(sorted(result["candidates"], key=lambda c: -c["score"])[:top], key=lambda c: c["in"])
+    sheets = sorted({f["sheet"] for f in result["frames"] if any(c["in"] <= f["t"] <= c["out"] for c in cands)})
+    return {"candidates": [[c["in"], c["out"], "+".join(c["types"]), "; ".join(c["labels"][:2]), c["score"]]
+                           + (["MUST"] if c["must_include"] else []) for c in cands],
+            "loud": [[round(m["start"], 1), round(m["end"], 1)] for m in result["action_moments"][:10]],
+            "sheets": [str(outdir / s) for s in sheets],
+            "other_sheets": len(result["contact_sheets"]) - len(sheets)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("target", help="video file path or a recording id from footage.py")
     ap.add_argument("--profile", help="default: the profile matching the recording's game, else config defaults.profile")
     ap.add_argument("--brand")
     ap.add_argument("--every", type=float, default=3.0, help="seconds between frame samples")
-    ap.add_argument("--max-frames", type=int, default=300)
+    ap.add_argument("--max-frames", type=int, help="default 300, or 100 with --slim")
     ap.add_argument("--transcribe", action="store_true")
     ap.add_argument("--model", default="base")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--scenes", dest="scenes", action="store_true", default=None)
     ap.add_argument("--no-scenes", dest="scenes", action="store_false")
     ap.add_argument("--no-frames", action="store_true")
+    ap.add_argument("--slim", action="store_true", help="fewer frames; print a compact brief instead of the summary")
     a = ap.parse_args()
+    if a.max_frames is None:
+        a.max_frames = 100 if a.slim else 300
 
     cfg = load_config()
     recs = sources.scan_all(cfg)
@@ -199,6 +213,10 @@ def main():
     }
     out = outdir / "analysis.json"
     out.write_text(json.dumps(result, indent=1), encoding="utf-8")
+    if a.slim:
+        print(json.dumps({"analysis": str(out), "duration": info["duration"], "markers": result["marker_counts"],
+                          **brief(result, outdir)}, separators=(",", ":")))
+        return
     print(json.dumps({"analysis": str(out), "duration": info["duration"], "markers": result["marker_counts"],
                       "candidates": len(result["candidates"]), "contact_sheets": [str(outdir / s) for s in sheets],
                       "transcript_segments": len(transcript) if transcript is not None else None}, indent=1))

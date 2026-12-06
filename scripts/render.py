@@ -9,6 +9,7 @@ Usage:
   py -3 render.py plan.json --validate --voice   # + speak the narration, print each line's real start-end
 """
 import argparse
+import functools
 import hashlib
 import json
 import re
@@ -349,9 +350,32 @@ def hexcol(c):
     return "0x" + c.lstrip("#") if c.startswith("#") else c
 
 
+@functools.cache
+def has_nvenc():
+    """NVENC works and no other app (Instant Replay, Steam recording, OBS) is encoding: shared, it runs ~20x slower."""
+    try:
+        busy = run(["nvidia-smi", "--query-gpu=encoder.stats.sessionCount", "--format=csv,noheader"]).stdout.split()
+        if any(n.isdigit() and int(n) > 0 for n in busy):
+            return False
+    except (CFError, OSError):
+        pass  # no nvidia-smi: rely on the test encode
+    try:
+        run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=256x256:d=0.1", "-c:v", "h264_nvenc", "-f", "null", "-"])
+        return True
+    except CFError:
+        return False
+
+
+def venc(s, crf, x264_preset):
+    """NVIDIA GPU encoder when it works (settings encoder "cpu" forces libx264), else libx264."""
+    if s.get("encoder", "auto") != "cpu" and has_nvenc():
+        return ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", str(crf), "-b:v", "0"]
+    return ["-c:v", "libx264", "-preset", x264_preset, "-crf", str(crf)]
+
+
 def render_segment(c, i, s, W, H, fps, work, preview):
     out = work / f"seg_{i:03d}.mkv"
-    enc = ["-c:v", "libx264", "-preset", "ultrafast" if preview else "veryfast", "-crf", "28" if preview else "14",
+    enc = [*(venc(s, 28, "ultrafast") if preview else venc(s, 14, "veryfast")),
            "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"]
     dur = clip_len(c)
     if "card" in c:
@@ -754,7 +778,7 @@ def bake_poster(video, poster, enc, work):
     """Re-encode with the poster as frame 0 (audio copied); replace the video only if frames and length match."""
     tmp = video.with_name(video.stem + ".tmp.mp4")
     run(["ffmpeg", "-i", str(video), "-i", str(poster), "-filter_complex", "[0:v][1:v]overlay=enable='eq(n,0)'[v]",
-         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-c:a", "copy",
+         "-map", "[v]", "-map", "0:a?", *enc, "-pix_fmt", "yuv420p", "-c:a", "copy",
          "-movflags", "+faststart", str(tmp)], cwd=work)
     if nb_frames(tmp) != nb_frames(video) or abs(probe(tmp)["duration"] - probe(video)["duration"]) > 0.05:
         tmp.unlink()
@@ -1047,9 +1071,9 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     elif narr:
         g.append("[n3]anullsink")
     g.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=first,alimiter=limit=0.95[aout]")
-    enc = (["-preset", "ultrafast", "-crf", "30"] if preview else ["-preset", "medium", "-crf", str(s.get("crf", 20))])
+    enc = venc(s, 30, "ultrafast") if preview else venc(s, s.get("crf", 20), "medium")
     run(["ffmpeg", *inputs, "-filter_complex", ";".join(g), "-map", v, "-map", "[aout]", "-t", f"{total:.3f}",
-         "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
+         *enc, "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", str(out)], cwd=work)
     for p in segs:  # rebuilt on every render; at -crf 14 they are bigger than the output
         p.unlink()

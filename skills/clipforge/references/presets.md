@@ -32,7 +32,8 @@ Defined in `scripts/presets.json` (the renderer reads it; edit it there). A plan
 | `sfx_volume` | SFX level, default 0.6 |
 | `sfx_roles` | optional list limiting the auto roles (`whoosh`, `impact`, `hit`, `sting`, `rise`, `ui`); the cinematic tone uses `["rise", "impact"]` |
 | `music_mood` | default music mood (set by tones; replaces the profile's `music_moods` default when the plan's music is `"default"`/unset) |
-| `crf` | x264 quality for the final render (lower = better/bigger) |
+| `crf` | quality for the final render (lower = better/bigger); NVENC uses it as `-cq` |
+| `encoder` | `auto` (default: NVIDIA GPU `h264_nvenc` when it works and no other app is encoding, e.g. Instant Replay; else libx264) or `cpu` (always libx264) |
 
 ## Pacing guide (for choosing clips)
 
