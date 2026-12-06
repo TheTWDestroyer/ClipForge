@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cf import (AUDIO_EXTS, CONFIG_FILE, MOODS, MUSIC_DIR, PROFILES_DIR, VOICES_DIR, expand, globbed,  # noqa: E402
+from cf import (AUDIO_EXTS, BUNDLED_MUSIC, CONFIG_FILE, MOODS, MUSIC_DIR, PROFILES_DIR, VOICES_DIR, expand, globbed,  # noqa: E402
                 load_config, load_profile)
 
 PY = "py -3" if os.name == "nt" else "python3"
@@ -101,8 +101,10 @@ def main():
         f"{PY} -m pip install --user opencv-python-headless")
 
     # Music
-    counts = {m: sum(1 for f in (MUSIC_DIR / m).glob("*") if f.suffix.lower() in AUDIO_EXTS) for m in MOODS}
-    add("music library", any(counts.values()), False, ", ".join(f"{m}:{n}" for m, n in counts.items()),
+    n = lambda d: sum(1 for f in d.glob("*") if f.suffix.lower() in AUDIO_EXTS)
+    counts = {m: f"{n(MUSIC_DIR / m) or n(BUNDLED_MUSIC / m)}{'' if n(MUSIC_DIR / m) else ' (bundled)'}" for m in MOODS}
+    add("music library", any(int(v.split()[0]) for v in counts.values()), False,
+        ", ".join(f"{m}:{v}" for m, v in counts.items()),
         f"drop royalty-free tracks into {MUSIC_DIR}\\<mood>\\ (see music/README.md)")
 
     # Config + folders

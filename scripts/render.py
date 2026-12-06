@@ -217,6 +217,9 @@ def validate(plan, s):
             err.append(f"music.mood '{m['mood']}' unknown (use: {', '.join(MOODS)})")
         if m.get("track") and not abspath(plan, m["track"]).is_file():
             err.append(f"music.track not found: {m['track']}")
+        for k in ("start", "drop_at", "volume"):
+            if k in m and not (num(m[k]) and m[k] >= 0):
+                err.append(f"music.{k} must be a number >= 0")
     cap = plan.get("captions", "none")
     if cap not in ("none", "transcript", "narration") and not (str(cap).lower().endswith(".srt") and abspath(plan, cap).is_file()):
         err.append("captions must be 'none', 'transcript', 'narration' or an existing .srt path")
@@ -658,8 +661,14 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     if s.get("punch_kills"):
         auto_punch(clips, src, marks)
     track, mood = music_choice(plan, s)
+    mopt = plan["music"] if isinstance(plan.get("music"), dict) else {}
+    mstart = mopt.get("start", 0.0)
+    if track and "drop_at" in mopt:
+        mstart, w = music.start_for(music.cues(track), mopt["drop_at"])
+        if w:
+            warnings.append(w)
     if s.get("beat_sync") and track:
-        beat_sync(clips, music.beats(track), s)
+        beat_sync(clips, [b - mstart for b in music.cues(track)["beats"] if b >= mstart], s)
         log(f"beat sync: cuts snapped to the beat of {Path(track).name}")
     end_card = plan.get("end_card", s.get("end_card"))
     if end_card:
@@ -699,12 +708,12 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     lines = place(plan.get("narration") or [], starts, total)
     narr, narr_lines = build_narration(lines, total, work, voice_of(plan, s), log)
     bed = None
-    m = plan.get("music")
     if track:
-        music.make_bed(work / "music.wav", total, track=track, duck=narr,
-                       volume=(m.get("volume") if isinstance(m, dict) else None) or s["music_volume"])
+        music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
+                       volume=mopt.get("volume") or s["music_volume"])
         bed = work / "music.wav"
-        log(f"music: {Path(track).name}")
+        drops = [d - mstart for d in music.cues(track)["drops"] if d >= mstart] if "drop_at" in mopt else []
+        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drops[0]:.1f}s" if drops else ""))
     elif mood:
         log(f"warning: no tracks in music/{mood}/ - rendering without music")
 

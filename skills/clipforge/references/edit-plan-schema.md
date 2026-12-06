@@ -46,6 +46,8 @@ Relative paths resolve against the plan file's folder. Times are seconds.
 | `narration` | list | `[]` | TTS lines (below) |
 | `voice` | object | profile `voice` | `{engine: piper\|edge, piper_voice, edge_voice, speed 0.5-2}` |
 | `music` | `false` / mood / object | profile mood for the preset | `"hype"`, `{"mood": "epic", "volume": 0.4}`, or `{"track": "D:/music/song.mp3"}`. `false` = none. Ducks under narration automatically |
+| `music.start` | number | 0 | seconds into the track to start; the track loops from its top afterwards |
+| `music.drop_at` | number | none | output time (s) where the track's first drop should land; renderer sets `start = drops[0] - drop_at`. If < 0 the music starts at 0 and the summary warns "drop lands at X s instead of Y s"; no detected drop = warning, start 0. Montage beat sync still lands cuts on beats. Log: `music: <file> from <start>s, drop at <t>s` |
 | `captions` | string | `"none"` | `"transcript"` (mic words from analysis, mapped through cuts and speed), `"narration"` (narration lines), or a path to an `.srt` on the output timeline |
 | `auto_callouts` | bool or list of types | preset | callouts for markers inside clips, e.g. `["kill"]` |
 | `end_card` | bool | preset | append the profile's end card (link / IP / Discord) |

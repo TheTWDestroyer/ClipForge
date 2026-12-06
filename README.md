@@ -56,7 +56,8 @@ footage.py   markers/     analyze.py    (Claude writes)      ffmpeg
 6. **Config**: `py -3 scripts\setup_check.py --write-config` creates your `config.json` from `config.example.json`
    and fills in what it detects (OBS, Steam, NVIDIA folders, Minecraft log folders, player name). Check it. It holds
    local paths, so it is git-ignored and never committed. `/clipforge` runs this check on first use too.
-7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`).
+7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`). 10 CC BY 4.0 tracks are bundled
+   (`assets/music/CREDITS.md`); your own `music/<mood>/` tracks win, and the credit line lands in the share file automatically.
 8. **Branding**: replace the placeholder IP / Discord / logo in `profiles/minecraft.json` (EtherealMC, SkyDreamsMC)
    and put logos in `profiles/assets/`. Copy a real kill/event line from your server's `latest.log` into
    `marker_rules.log_regex` (see the schema).

@@ -4,6 +4,7 @@ Run: py -3 tests/smoke.py   (needs ffmpeg; ~1 minute). Leaves its files in a tem
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -83,11 +84,14 @@ assert (probe(T / "rec/output/smoke_short-highlight_youtube_preview.mp4")["width
 
 # 3. final montage, beat-synced to the click track, with OTIO export
 plan = {"source": str(REC), "preset": "montage", "profile": str(T / "test_profile.json"), "title": "smoke",
-        "analysis": analysis, "music": {"track": str(T / "click120.wav")}, "end_card": False,
+        "analysis": analysis, "music": {"track": str(T / "click120.wav"), "start": 0.25}, "end_card": False,
         "clips": [{"in": 1, "out": 7}, {"in": 16, "out": 26}, {"in": 28, "out": 33}]}
 (T / "montage.plan.json").write_text(json.dumps(plan))
 log = py(SCRIPTS / "render.py", "montage.plan.json")
-assert "beat sync" in log, log
+assert "beat sync" in log and "from 0.2s" in log, log
+# clicks at 0.25 + 0.5k; starting the music 0.25 s in puts beats (and so every cut) on multiples of 0.5 s
+cut_starts = [float(x) for x in re.findall(r"\] @\s*([\d.]+)s", log)]
+assert len(cut_starts) >= 3 and all(abs(t * 2 - round(t * 2)) < 0.1 for t in cut_starts), cut_starts
 out = T / "rec/output/smoke_montage.mp4"
 assert probe(out)["width"] == 1920
 try:

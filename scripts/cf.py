@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES_DIR = ROOT / "profiles"
 MUSIC_DIR = Path(os.environ.get("CLIPFORGE_MUSIC", ROOT / "music"))
+BUNDLED_MUSIC = ROOT / "assets" / "music"
 VOICES_DIR = Path(os.environ.get("CLIPFORGE_VOICES", Path.home() / ".clipforge" / "voices"))
 PRESETS_FILE = Path(__file__).resolve().parent / "presets.json"
 MOODS = ["hype", "chill", "epic", "cinematic", "lofi"]

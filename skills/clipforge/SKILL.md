@@ -88,6 +88,7 @@ It prints the analysis.json path, marker counts, and contact-sheet paths.
 Read `references/edit-plan-schema.md`, then write `<analysis output_dir>/<name>.plan.json` with `"analysis"` pointing at
 the analysis.json (this enables auto callouts, punch-in zooms on kills, and transcript captions).
 Run `py -3 SCRIPTS/render.py <plan> --validate` and fix every error.
+For short-highlight/trailer/montage, set `music.drop_at` to the start of the strongest moment (the hook or the first must-include kill). Check the summary for a "drop lands at X s instead of Y s" (or no-drop) warning and adjust `drop_at` or the track.
 
 ### Narration script (you write it)
 
