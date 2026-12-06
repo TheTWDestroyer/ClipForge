@@ -58,6 +58,7 @@ footage.py   markers/     analyze.py    (Claude writes)      ffmpeg
    local paths, so it is git-ignored and never committed. `/clipforge` runs this check on first use too.
 7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`). 10 CC BY 4.0 tracks are bundled
    (`assets/music/CREDITS.md`); your own `music/<mood>/` tracks win, and the credit line lands in the share file automatically.
+   Whooshes, impacts and stings are added automatically from bundled CC0 sound effects (`assets/sfx/CREDITS.md`).
 8. **Branding**: replace the placeholder IP / Discord / logo in `profiles/minecraft.json` (EtherealMC, SkyDreamsMC)
    and put logos in `profiles/assets/`. Copy a real kill/event line from your server's `latest.log` into
    `marker_rules.log_regex` (see the schema).

@@ -79,6 +79,11 @@ py(SCRIPTS / "render.py", "short.plan.json", "--preview")
 out = T / "rec/output/smoke_short-highlight_preview.mp4"
 info = probe(out)
 assert (info["width"], info["height"]) == (432, 768) and 20 < info["duration"] < 24, info
+# auto SFX: mixed to sfx.wav, and the limiter still holds the final mix under 0 dB
+assert (T / "rec/output/.clipforge_work/smoke_short-highlight/sfx.wav").is_file()
+vol = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+                     capture_output=True, text=True).stderr
+assert float(re.search(r"max_volume: (-?[\d.]+) dB", vol).group(1)) <= -0.5, vol
 # thumbnail baked as frame 0: frame 0 matches the poster jpg better than frame 1 does
 jpg = out.with_suffix(".jpg")
 assert jpg.is_file(), jpg

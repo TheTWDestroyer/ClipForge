@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cf import CFError, MOODS, deep_merge, ff_path, load_presets, load_profile, main_guard, output_dir_for, probe, run  # noqa: E402
 import music  # noqa: E402
+import sfx  # noqa: E402
 import tts  # noqa: E402
 
 TTS_CACHE = Path.home() / ".clipforge" / "tts"
@@ -59,7 +60,7 @@ FORMATS = {"youtube": (1920, 1080), "1080p": (1920, 1080), "2k": (2560, 1440), "
            "vertical": (1080, 1920), "shorts": (1080, 1920), "reels": (1080, 1920), "tiktok": (1080, 1920)}
 PLAN_KEYS = {"format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
              "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone",
-             "thumbnail", "story", "share"}
+             "thumbnail", "story", "share", "sfx"}
 
 
 # ---------------------------------------------------------------- plan loading & validation
@@ -245,6 +246,13 @@ def validate(plan, s):
             err.append('story must be {"angle", "hook", "outro": non-empty strings, "moments": [non-empty strings]}')
     elif plan["preset"] != "montage":
         warn.append("no 'story': write the story first (angle, hook, moments, outro), then pick clips that tell it")
+    fx = plan.get("sfx", True)
+    if not isinstance(fx, bool) and not (isinstance(fx, list) and all(
+            isinstance(e, dict) and (e.get("role") in sfx.ROLES or (e.get("file") and abspath(plan, e["file"]).is_file()))
+            and (num(e.get("t")) or isinstance(e.get("clip"), int) and 0 <= e["clip"] < len(clips))
+            and num(e.get("volume", 0.6)) for e in fx)):
+        err.append(f'sfx must be true/false or a list of {{"role": {"|".join(sfx.ROLES)} or "file", '
+                   '"t" or "clip"+"at", "volume"}')
     sh = plan.get("share")
     if sh is not None and not (isinstance(sh, dict) and all(strs(sh[k]) for k in ("titles", "hashtags") if k in sh)
                                and all(isinstance(sh[k], str) for k in ("description", "post", "tiktok") if k in sh)):
@@ -501,6 +509,44 @@ def build_narration(lines, total, work, voice, log):
     return work / "narration.wav", placed
 
 
+def sfx_events(plan, s, clips, starts, total, texts, drop_at):
+    """Auto effects (if the preset/tone has auto_sfx and the plan doesn't say sfx: false) plus the plan's manual ones."""
+    fx = plan.get("sfx", True)
+    if fx is False:
+        return []
+    out = []
+    if s.get("auto_sfx"):
+        trans = [transition_of(c, s) if i else {"type": "cut", "duration": 0} for i, c in enumerate(clips)]
+        hits = [t0 + c["punch"]["at"] for c, t0 in zip(clips, starts) if c.get("punch")]
+        hits += [t0 for c, t0 in zip(clips, starts) if "card" in c]  # title cards land with an impact
+        out = sfx.events(clips, starts, trans, hits, [o for o in texts if o.get("kind")], texts, s, drop_at)
+    for i, e in enumerate(fx if isinstance(fx, list) else []):
+        t = e["t"] if "t" in e else starts[e["clip"]] + e.get("at", 0)
+        f = abspath(plan, e["file"]) if e.get("file") else sfx.pick(e["role"], 1, seed=i)[0]
+        out.append({"t": t, "role": e.get("role", "manual"), "file": f, "volume": e.get("volume", s.get("sfx_volume", 0.6))})
+    return sorted((e for e in out if 0 <= e["t"] < total), key=lambda e: e["t"])
+
+
+def build_sfx(events, total, work):
+    """Mix the effects onto one track (sfx.wav): one input per distinct file, split to each use, delayed into place."""
+    if not events:
+        return None
+    files = sorted({str(e["file"]) for e in events})
+    inputs, g, labels = [], [], []
+    for k, f in enumerate(files):
+        inputs += ["-i", f]
+        uses = [e for e in events if str(e["file"]) == f]
+        g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,asplit={len(uses)}"
+                 + "".join(f"[f{k}_{j}]" for j in range(len(uses))))
+        for j, e in enumerate(uses):
+            ms = int(e["t"] * 1000)
+            g.append(f"[f{k}_{j}]adelay={ms}|{ms},volume={e['volume']}[e{k}_{j}]")
+            labels.append(f"[e{k}_{j}]")
+    g.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0,apad,atrim=0:{total:.3f}[out]")
+    run(["ffmpeg", *inputs, "-filter_complex", ";".join(g), "-map", "[out]", "-ar", "48000", "-ac", "2", "sfx.wav"], cwd=work)
+    return work / "sfx.wav"
+
+
 # ---------------------------------------------------------------- final pass
 
 def analysis_markers(plan):
@@ -545,6 +591,7 @@ def auto_callouts(clips, starts, src, marks, s, types):
                 if streak > 1 and words.get("streak"):
                     text = words["streak"].format(n=streak)
             out.append({"text": text, "style": "callout", "start": t0 + t, "end": t0 + t + 1.3,
+                        "kind": "streak" if m["type"] == "kill" and streak > 1 else m["type"],
                         **({"font": "symbol"} if any(ord(ch) > 0x2000 for ch in text) else {})})
     return out
 
@@ -899,6 +946,10 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
     texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
     vchain = [text_filter(o, s, W, H, work, n) for n, o in enumerate(texts)]
+    fx = sfx_events(plan, s, clips, starts, total, texts, mopt.get("drop_at") if track else None)
+    fx_wav = build_sfx(fx, total, work)
+    if fx:
+        log(f"sfx: {len(fx)} effects ({', '.join(sorted(set(e['role'] for e in fx)))})")
 
     # join + final mix in one encode
     inputs, g = [], []
@@ -937,20 +988,28 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     if narr:
         k = len(inputs) // 2
         inputs += ["-i", narr.name]
-        g.append(f"[{k}:a]volume={s['narration_volume']},asplit[n1][n2];[src][n1]sidechaincompress=threshold=0.03:"
+        g.append(f"[{k}:a]volume={s['narration_volume']},asplit=3[n1][n2][n3];[src][n1]sidechaincompress=threshold=0.03:"
                  f"ratio=4:attack=15:release=400[srcd]")
         mix = ["[srcd]", "[n2]"]
     if bed:
         k = len(inputs) // 2
         inputs += ["-i", bed.name]
         mix.append(f"[{k}:a]")
+    if fx_wav:  # effects duck under narration like the game audio
+        k = len(inputs) // 2
+        inputs += ["-i", fx_wav.name]
+        g.append(f"[{k}:a][n3]sidechaincompress=threshold=0.03:ratio=4:attack=15:release=400[fxd]" if narr
+                 else f"[{k}:a]anull[fxd]")
+        mix.append("[fxd]")
+    elif narr:
+        g.append("[n3]anullsink")
     g.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=first,alimiter=limit=0.95[aout]")
     enc = (["-preset", "ultrafast", "-crf", "30"] if preview else ["-preset", "medium", "-crf", str(s.get("crf", 20))])
     run(["ffmpeg", *inputs, "-filter_complex", ";".join(g), "-map", v, "-map", "[aout]", "-t", f"{total:.3f}",
          "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", str(out)], cwd=work)
     if not preview:
-        audio = [(n, f) for n, f in (("Narration", narr), ("Music", bed)) if f]
+        audio = [(n, f) for n, f in (("Narration", narr), ("Music", bed), ("SFX", fx_wav)) if f]
         tl_marks = [(t0 + t, m) for c, t0 in zip(clips, starts) for t, m in clip_markers(c, src, marks)]
         write_otio(out.with_suffix(".otio"), clips, durs, starts, fps, s, audio, tl_marks)
     marks_by_clip = [clip_markers(c, src, marks) for c in clips]
