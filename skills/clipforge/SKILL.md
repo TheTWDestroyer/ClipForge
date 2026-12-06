@@ -113,11 +113,16 @@ When narration is on, write the voice-over script yourself, from what you actual
 2. Unless `--no-preview` (or config `defaults.preview: false`): `py -3 SCRIPTS/render.py <plan> --preview`.
    Grab 3-4 frames from the preview (`ffmpeg -ss T -i preview.mp4 -frames:v 1 f.png`) and look at them: text
    readable and on screen, zooms sensible, nothing black. Fix the plan and re-preview if needed.
-3. Final: `py -3 SCRIPTS/render.py <plan>` (`--format 4k`, `--format shorts`... for each extra size; text, zooms and
+3. Before the final, finish the plan (one final render, not two): write `share` in the plan's tone (3 titles in the
+   tone, a description that adds context and doesn't repeat the title, hashtags: the game, the genre, #shorts for
+   vertical, the brand; if a trending lookup ran earlier, use its title patterns and top tags), and for YouTube set
+   `thumbnail.text` (3-5 words, the hook) after checking the preview's `.jpg`.
+4. Final: `py -3 SCRIPTS/render.py <plan>` (`--format 4k`, `--format shorts`... for each extra size; text, zooms and
    callouts scale to the size, and a landscape edit exported vertical fills the frame with a blurred background). Output goes to `output/` next to the source (stitched Steam footage:
    `~/Videos/ClipForge`). An `.otio` timeline with markers is written next to the MP4.
-4. Look at the `.jpg` thumbnail. For YouTube set `thumbnail.text` (3-5 words, the hook) and run `py -3 SCRIPTS/render.py <plan> --thumbnail-only`.
-5. Write `share` in the plan's tone: 3 titles in the tone, a description that adds context and doesn't repeat the title, hashtags (the game, the genre, #shorts for vertical, the brand). If a trending lookup ran earlier, use its title patterns and top tags. Render, then show the user the `.share.md` path. Bundled music's credit is already in it: tell them to keep it in the description.
+5. Look at the `.jpg`. To change only its text, edit `thumbnail.text` and run `py -3 SCRIPTS/render.py <plan> --thumbnail-only`
+   (redoes the jpg of the newest render). Show the user the `.share.md` path. Bundled music's credit is already in it
+   (description, post and TikTok caption): tell them to keep it.
 6. Report the MP4 path, its length, and anything skipped (no music tracks, missing logo...).
    For changes ("shorter", "no music", "swap clip 3"), edit the plan and re-render. Don't re-analyze.
 

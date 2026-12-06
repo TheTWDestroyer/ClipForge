@@ -248,9 +248,11 @@ def validate(plan, s):
         warn.append("no 'story': write the story first (angle, hook, moments, outro), then pick clips that tell it")
     fx = plan.get("sfx", True)
     if not isinstance(fx, bool) and not (isinstance(fx, list) and all(
-            isinstance(e, dict) and (e.get("role") in sfx.ROLES or (e.get("file") and abspath(plan, e["file"]).is_file()))
-            and (num(e.get("t")) or isinstance(e.get("clip"), int) and 0 <= e["clip"] < len(clips))
-            and num(e.get("volume", 0.6)) for e in fx)):
+            isinstance(e, dict) and (e.get("role") in sfx.ROLES or (isinstance(e.get("file"), str)
+                                                                    and abspath(plan, e["file"]).is_file()))
+            and ((num(e.get("t")) and e["t"] >= 0) or (isinstance(e.get("clip"), int) and 0 <= e["clip"] < len(clips)
+                                                       and num(e.get("at", 0)) and e.get("at", 0) >= 0))
+            and num(e.get("volume", 0.6)) and e.get("volume", 0.6) >= 0 for e in fx)):
         err.append(f'sfx must be true/false or a list of {{"role": {"|".join(sfx.ROLES)} or "file", '
                    '"t" or "clip"+"at", "volume"}')
     sh = plan.get("share")
@@ -633,6 +635,14 @@ def default_output(plan, preset):
     return output_dir_for(src) / f"{name}_{preset}{brand}{fmt}.mp4"
 
 
+def latest(path):
+    """The newest existing render of `path`: the highest <stem>_N that unique() made, else `path` itself."""
+    path = Path(path)
+    sibs = [(int(m.group(1)), f) for f in path.parent.glob(f"{path.stem}_*{path.suffix}")
+            if (m := re.fullmatch(re.escape(path.stem) + r"_(\d+)", f.stem))]
+    return max(sibs)[1] if sibs else path
+
+
 def unique(path):
     path, n = Path(path), 2
     stem = path.stem
@@ -779,9 +789,10 @@ def write_share(out_mp4, plan, chapters, music_credit):
     if music_credit:
         L += [music_credit, ""]
     L += ["## Hashtags", "", " ".join(tags[:15]) + ("  (YouTube ignores all hashtags past 15)" if len(tags) > 15 else ""), ""]
-    post = sh.get("post", "")
+    credit = f"\n{music_credit}" if music_credit else ""  # CC BY: every upload needs it, not just YouTube
+    post = sh.get("post", "") + credit
     L += ["## Post", "", post + (f"  (warning: {len(post)} chars, over 280)" if len(post) > 280 else ""), ""]
-    L += ["## TikTok/Reels caption", "", sh.get("tiktok") or post, ""]
+    L += ["## TikTok/Reels caption", "", (sh.get("tiktok") + credit if sh.get("tiktok") else post), ""]
     L += ["## Files", ""] + [f"- {f.name}" for f in (out_mp4, out_mp4.with_suffix(".jpg"), out_mp4.with_suffix(".srt"))
                             if f.exists()]
     path = out_mp4.with_name(out_mp4.stem + ".share.md")
@@ -874,6 +885,8 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         mstart, w = music.start_for(music.cues(track), mopt["drop_at"])
         if w:
             warnings.append(w)
+    # where the drop really plays (it can land early when the track's drop comes before drop_at)
+    drop_out = music.drop_time(music.cues(track), mstart) if track and "drop_at" in mopt else None
     if s.get("beat_sync") and track:
         beat_sync(clips, [b - mstart for b in music.cues(track)["beats"] if b >= mstart], s)
         log(f"beat sync: cuts snapped to the beat of {Path(track).name}")
@@ -895,7 +908,7 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     scale = 0.4 if preview else 1
     if thumbnail_only:  # redo <name>.jpg from the existing render (estimated timeline), no video work
         out = abspath(plan, Path(plan["output"]) if plan.get("output") else default_output(plan, plan["preset"]))
-        out = out.with_name(out.stem + "_preview.mp4") if preview else out
+        out = out.with_name(out.stem + "_preview.mp4") if preview else latest(out)
         if not out.is_file():
             raise CFError(f"--thumbnail-only needs an existing render: {out}")
         starts, total = timeline(clips, est, s)
@@ -930,8 +943,7 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
                        volume=mopt.get("volume") or s["music_volume"])
         bed = work / "music.wav"
-        drops = [d - mstart for d in music.cues(track)["drops"] if d >= mstart] if "drop_at" in mopt else []
-        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drops[0]:.1f}s" if drops else ""))
+        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
     elif mood:
         log(f"warning: no tracks in music/{mood}/ - rendering without music")
 
@@ -946,7 +958,7 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
     texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
     vchain = [text_filter(o, s, W, H, work, n) for n, o in enumerate(texts)]
-    fx = sfx_events(plan, s, clips, starts, total, texts, mopt.get("drop_at") if track else None)
+    fx = sfx_events(plan, s, clips, starts, total, texts, drop_out)
     fx_wav = build_sfx(fx, total, work)
     if fx:
         log(f"sfx: {len(fx)} effects ({', '.join(sorted(set(e['role'] for e in fx)))})")

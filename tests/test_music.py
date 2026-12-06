@@ -97,4 +97,10 @@ def mean_db(start):
 loud, quiet = mean_db(8.0), mean_db(0.0)
 assert loud > quiet + 3, f"start=8 should hit the loud part ({loud} vs {quiet} dB)"
 
+# drop_time: output time of the first drop at/after start
+assert music.drop_time({"drops": [5.0]}, 0) == 5.0
+assert music.drop_time({"drops": [5.0, 30.0]}, 10) == 20.0
+assert music.drop_time({"drops": []}, 0) is None
+assert music.drop_time({"drops": [5.0]}, 6) is None
+
 print("music: all checks passed")

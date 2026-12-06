@@ -3,7 +3,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from render import bakes, pick_thumbnail_time  # noqa: E402
+import tempfile  # noqa: E402
+from render import bakes, latest, pick_thumbnail_time  # noqa: E402
 
 CUT = {"type": "cut", "duration": 0}
 CARD = {"card": {"text": "T"}, "duration": 2}
@@ -42,5 +43,14 @@ assert abs(t - 7.0) < 1e-6 and w is None, f"longest middle: {t}, {w}"
 
 # 6. bake: by default only up to 180 s (Review Focus 4); explicit bake wins
 assert bakes({}, 60) and not bakes({}, 200) and bakes({"bake": True}, 1200) and not bakes({"bake": False}, 30)
+
+# 7. latest: newest unique() sibling
+with tempfile.TemporaryDirectory() as d:
+    tmp = Path(d)
+    for n in ("v.mp4", "v_2.mp4", "v_3.mp4", "w.mp4", "w_preview.mp4"):
+        (tmp / n).touch()
+    assert latest(tmp / "v.mp4") == tmp / "v_3.mp4"
+    assert latest(tmp / "w.mp4") == tmp / "w.mp4"
+    assert latest(tmp / "x.mp4") == tmp / "x.mp4"
 
 print("thumbnail: all checks passed")

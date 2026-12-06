@@ -50,6 +50,13 @@ with tempfile.TemporaryDirectory() as d:
     files = txt.split("## Files")[1]
     assert "v.mp4" in files and "v.jpg" in files and "v.srt" not in files, files
 
+    post = txt.split("## Post")[1].split("## TikTok/Reels caption")[0]
+    tik = txt.split("## TikTok/Reels caption")[1].split("## Files")[0]
+    assert CREDIT in post and CREDIT in tik, "credit missing from Post/TikTok"
+    nt = write_share(out, plan, ch, None).read_text(encoding="utf-8")
+    for sec in (nt.split("## Post")[1].split("## TikTok/Reels caption")[0], nt.split("## TikTok/Reels caption")[1].split("## Files")[0]):
+        assert "Music:" not in sec, sec
+
     # 5. no share block
     out2 = tmp / "w.mp4"
     out2.touch()

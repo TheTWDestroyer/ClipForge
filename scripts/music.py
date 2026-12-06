@@ -93,6 +93,11 @@ def start_for(c, drop_at):
     return round(start, 3), None
 
 
+def drop_time(c, start):
+    """Output time of the first drop the music actually plays when it starts `start` s in, else None."""
+    return next((d - start for d in c["drops"] if d >= start), None)
+
+
 def analyse(track):
     """Beats (spectral-flux onsets, tempo by autocorrelation 60-180 BPM, best-fitting grid), the strongest beats,
     and drops (2 s RMS after t >= 1.8x the 4 s before, snapped to a beat, >= 8 s apart, max 3)."""
