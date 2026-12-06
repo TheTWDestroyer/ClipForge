@@ -58,9 +58,10 @@ Run one command from the ClipForge folder. It installs Python 3.9+, ffmpeg, the 
 
 Then install the plugin in Claude Code:
 ```
-/plugin marketplace add <path to your ClipForge folder>
-/plugin install clipforge@clipforge-local
+/plugin marketplace add TheTWDestroyer/ClipForge
+/plugin install clipforge@clipforge
 ```
+(To use your local copy instead, pass its folder path to `/plugin marketplace add`.)
 
 `install.sh` and macOS/Linux support have not been tested on real macOS/Linux machines yet.
 
