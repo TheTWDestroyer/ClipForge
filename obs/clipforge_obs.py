@@ -14,6 +14,7 @@ from cf import load_config  # noqa: E402
 from live.engine import LIVE, Engine  # noqa: E402
 
 SAVE_CHOICES = ("kill", "death", "achievement", "manual", "chat", "custom")
+LABEL_TTL = 10  # s a save's label waits for its REPLAY_BUFFER_SAVED event
 HOTKEYS = {"clipforge_mark": "ClipForge: mark moment", "clipforge_save": "ClipForge: save highlight"}
 S = {"engine": None, "override": "", "queue": [], "labels": [], "renames": [], "connected": set(), "hotkeys": {}}
 
@@ -79,9 +80,14 @@ def connect_sources():
 
 @safe
 def on_event(event):
-    if event == obs.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED and S["labels"]:
+    if event == obs.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED:
+        # a save that never produced this event leaves its label behind: drop it, don't shift it onto this clip
+        while S["labels"] and time.time() - S["labels"][0][1] > LABEL_TTL:
+            S["labels"].pop(0)
+        if not S["labels"]:
+            return
         path = Path(obs.obs_frontend_get_last_replay())
-        label = S["labels"].pop(0)
+        label = S["labels"].pop(0)[0]
         # keep OBS's "Replay <save time>" stem: ClipForge derives the clip start from it
         S["renames"].append((path, f"{path.stem} {clean(S['engine'].game) or 'Game'} - {clean(label)}", time.time() + 2))
     elif event == obs.OBS_FRONTEND_EVENT_SCENE_CHANGED:
@@ -102,7 +108,7 @@ def run(a):
             obs.obs_frontend_recording_add_chapter(a["name"])
     elif a["do"] == "save":
         if obs.obs_frontend_replay_buffer_active():
-            S["labels"].append(a["label"])
+            S["labels"].append((a["label"], time.time()))
             obs.obs_frontend_replay_buffer_save()
         else:
             print("ClipForge: replay buffer off: marker kept, no clip saved")
