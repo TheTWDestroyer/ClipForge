@@ -14,7 +14,7 @@ commands: change the plan and re-render.
   Steam's marker key.
 - References (read when you need them, not up front): `${CLAUDE_SKILL_DIR}/references/`
   - `edit-plan-schema.md`: every plan field (read before writing a plan)
-  - `presets.md`, `profile-schema.md`, `marker-schema.md`, `sources.md`, `ffmpeg-recipes.md`, `filmcraft.md`
+  - `presets.md`, `profile-schema.md`, `marker-schema.md`, `sources.md`, `ffmpeg-recipes.md`, `filmcraft.md`, `trending.md`
 
 ## 0. First use
 
@@ -46,6 +46,8 @@ and pass `--profile`.
 caster/commentator" -> `caster`, "deadpan"/"dry" -> `deadpan`, otherwise `hype` for kills/montage and `chill` for builds.
 Config `defaults.tone` is used when the user implies none. The tone's `narrator` replaces the profile narrator unless
 the user described one; follow its `pace` when choosing clip lengths; see `references/tones.md`.
+**Trending** (optional): on "trending style" / "what's popular" / "optimize for YouTube", read `references/trending.md`, run
+`PY SCRIPTS/trending.py --query "<game>"` and show the resulting preset/length/hook/title picks in the plan summary.
 Ask only when the preset or length is truly unclear. Use one question with options, never more than two.
 
 ## 2. Find the footage

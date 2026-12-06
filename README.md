@@ -106,6 +106,14 @@ Nothing to do: ask for any game and Claude creates `profiles/<game>.json` from `
 narrator tone, music moods). `analyze.py` then picks it automatically from Steam/NVIDIA game names. To customize, edit
 that file: `game_match`, colors, fonts, logo, end card, `marker_sources`, optional `vision_cues`. No code changes. Schema: `skills/clipforge/references/profile-schema.md`.
 
+## Trending lookup (optional)
+
+Ask for "make it like what's trending" and ClipForge checks what is popular on YouTube Gaming, then suggests length,
+Short vs long, hook text and titles. Trends are a guide, not a guarantee of views. It needs a free YouTube Data API
+key: create a project at https://console.cloud.google.com, enable "YouTube Data API v3", add an API key under
+Credentials, and set `YOUTUBE_API_KEY` (or `youtube.api_key` in `config.json`). Details and quota:
+`skills/clipforge/references/trending.md`.
+
 ## FilmCraft (optional)
 
 Install FilmCraft (MSI from https://github.com/storytold/filmcraft/releases), then run

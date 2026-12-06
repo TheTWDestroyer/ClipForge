@@ -12,6 +12,10 @@
     "format": "",
     "caption_style": "standard"
   },
+  "youtube": {
+    "api_key": "",
+    "region": "US"
+  },
   "sources": {
     "obs": {
       "enabled": true,

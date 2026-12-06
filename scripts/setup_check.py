@@ -130,6 +130,8 @@ def main():
         add("Minecraft log folders", mc, False, f"{len(mc)} found", f"set markers.minecraft_log.log_dirs in {CONFIG_FILE}")
         add("Minecraft player name", cfg.get("player_name"), False, cfg.get("player_name", ""),
             f"set player_name in {CONFIG_FILE} (each log's 'Setting user:' line is used first anyway)")
+        add("YouTube API key (trending lookup)", os.environ.get("YOUTUBE_API_KEY") or (cfg.get("youtube") or {}).get("api_key"),
+            False, "", "get a free key: see skills/clipforge/references/trending.md")
     except (OSError, json.JSONDecodeError) as e:
         add("config.json", False, True, str(e), f"{PY} setup_check.py --write-config")
 
