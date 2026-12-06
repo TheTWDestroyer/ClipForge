@@ -922,7 +922,8 @@ def voice_of(plan, s):
     return tts.voice_settings(deep_merge(s["profile"].get("voice", {}), plan.get("voice") or {}))
 
 
-def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None, log=print, thumbnail_only=False):
+def prepare(plan_path, fmt=None, log=print):
+    """Everything decided before any media is made: settings, final clip list, music choice and timing."""
     plan = load_plan(plan_path)
     if fmt:
         plan["format"] = fmt
@@ -952,6 +953,44 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         if ec.get("lines"):
             clips.append({"card": {"text": ec["lines"][0], "sub": "\n".join(ec["lines"][1:])},
                           "duration": ec.get("duration", 3), "transition": {"type": "fade", "duration": 0.5}})
+    return {"plan": plan, "s": s, "clips": clips, "src": src, "marks": marks, "track": track, "mood": mood,
+            "mopt": mopt, "mstart": mstart, "drop_out": drop_out, "warnings": warnings}
+
+
+def media(prep, starts, total, work, log=print):
+    """Narration, music bed, captions, overlays and SFX for a timeline (shared by render and the FilmCraft build)."""
+    plan, s, clips, src, marks = (prep[k] for k in ("plan", "s", "clips", "src", "marks"))
+    track, mood, mopt, mstart, drop_out = (prep[k] for k in ("track", "mood", "mopt", "mstart", "drop_out"))
+    lines = place(plan.get("narration") or [], starts, total)
+    narr, narr_lines = build_narration(lines, total, work, voice_of(plan, s), log)
+    bed = None
+    if track:
+        music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
+                       volume=mopt.get("volume", s["music_volume"]))
+        bed = work / "music.wav"
+        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
+    elif mood:
+        log(f"warning: no tracks in music/{mood}/ - rendering without music")
+    cap = caption_mode(plan)
+    caps = (transcript_captions(plan, clips, starts, s) if cap == "transcript" else
+            narration_captions(narr_lines, s) if cap == "narration" else
+            srt_captions(abspath(plan, cap)) if cap != "none" else [])
+    subs = place(caps, starts, total)
+    ac = plan.get("auto_callouts", s.get("auto_callouts", False))
+    if ac:
+        caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
+    texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
+    fx = sfx_events(plan, s, clips, starts, total, texts, drop_out)
+    fx_wav = build_sfx(fx, total, work)
+    if fx:
+        log(f"sfx: {len(fx)} effects ({', '.join(sorted(set(e['role'] for e in fx)))})")
+    return {"narr": narr, "narr_lines": narr_lines, "bed": bed, "caps": caps, "subs": subs, "texts": texts,
+            "fx": fx, "fx_wav": fx_wav}
+
+
+def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None, log=print, thumbnail_only=False):
+    p = prepare(plan_path, fmt, log)
+    plan, s, clips, src, marks, track, warnings = (p[k] for k in ("plan", "s", "clips", "src", "marks", "track", "warnings"))
     est = [clip_len(c) for c in clips]
     if validate_only:
         starts, total = timeline(clips, est, s)
@@ -991,33 +1030,9 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     starts, total = timeline(clips, durs, s)
     log(summary(plan, s, clips, durs, starts, total, warnings))
 
-    # narration + music
-    lines = place(plan.get("narration") or [], starts, total)
-    narr, narr_lines = build_narration(lines, total, work, voice_of(plan, s), log)
-    bed = None
-    if track:
-        music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
-                       volume=mopt.get("volume", s["music_volume"]))
-        bed = work / "music.wav"
-        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
-    elif mood:
-        log(f"warning: no tracks in music/{mood}/ - rendering without music")
-
-    # text
-    cap = caption_mode(plan)
-    caps = (transcript_captions(plan, clips, starts, s) if cap == "transcript" else
-            narration_captions(narr_lines, s) if cap == "narration" else
-            srt_captions(abspath(plan, cap)) if cap != "none" else [])
-    subs = place(caps, starts, total)
-    ac = plan.get("auto_callouts", s.get("auto_callouts", False))
-    if ac:
-        caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
-    texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
+    m = media(p, starts, total, work, log)
+    narr, bed, subs, texts, fx_wav = (m[k] for k in ("narr", "bed", "subs", "texts", "fx_wav"))
     vchain = [text_filter(o, s, W, H, work, n) for n, o in enumerate(texts)]
-    fx = sfx_events(plan, s, clips, starts, total, texts, drop_out)
-    fx_wav = build_sfx(fx, total, work)
-    if fx:
-        log(f"sfx: {len(fx)} effects ({', '.join(sorted(set(e['role'] for e in fx)))})")
 
     # join + final mix in one encode
     inputs, g = [], []
