@@ -65,6 +65,8 @@ got = {(m["time_s"], m["type"]) for m in an["markers"]}
 assert got == {(6.0, "death"), (20.0, "kill"), (24.0, "kill"), (30.0, "achievement"), (45.0, "manual")}, got
 assert "vision_detect" in an["markers"][0]["sources"], an["markers"][0]  # death tint merged into the log death
 assert an["contact_sheets"] and any(c["must_include"] for c in an["candidates"])
+slim = json.loads(py(SCRIPTS / "analyze.py", f"obs:{REC.name}", "--profile", T / "test_profile.json", "--slim"))
+assert any(c[-1] == "MUST" for c in slim["candidates"]) and slim["sheets"], slim
 
 # 2. short-highlight preview with narration, captions and auto callouts
 analysis = "rec/output/2026-12-01 21-00-00.analysis/analysis.json"

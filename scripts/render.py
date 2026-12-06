@@ -9,6 +9,7 @@ Usage:
   py -3 render.py plan.json --validate --voice   # + speak the narration, print each line's real start-end
 """
 import argparse
+import functools
 import hashlib
 import json
 import re
@@ -37,13 +38,14 @@ GRADES = {
     "bw": "hue=s=0,eq=contrast=1.1",
 }
 # size = fraction of the canvas short side; y = position expression; font = profile font key
+# text sits at the top or bottom by default; only title cards (plain background) center it
 STYLES = {
-    "hook":    {"font": "title", "size": 0.095, "pos": "top"},
-    "title":   {"font": "title", "size": 0.12, "pos": "center"},
-    "caption": {"font": "body", "size": 0.052, "pos": "caption"},
-    "callout": {"font": "title", "size": 0.07, "pos": "upper", "box": "accent"},
-    "step":    {"font": "body", "size": 0.05, "pos": "top-left", "box": "accent"},
-    "lower":   {"font": "body", "size": 0.042, "pos": "lower-left", "box": "card_bg"},
+    "hook":    {"font": "title", "size": 0.075, "pos": "top"},
+    "title":   {"font": "title", "size": 0.095, "pos": "top"},
+    "caption": {"font": "body", "size": 0.042, "pos": "caption"},
+    "callout": {"font": "title", "size": 0.056, "pos": "top", "box": "accent"},
+    "step":    {"font": "body", "size": 0.04, "pos": "top-left", "box": "accent"},
+    "lower":   {"font": "body", "size": 0.034, "pos": "lower-left", "box": "card_bg"},
 }
 POSITIONS = {  # (x, y) drawtext expressions
     "top": ("(w-text_w)/2", "h*0.10"),
@@ -58,7 +60,7 @@ POSITIONS = {  # (x, y) drawtext expressions
 FORMATS = {"youtube": (1920, 1080), "1080p": (1920, 1080), "2k": (2560, 1440), "1440p": (2560, 1440),
            "4k": (3840, 2160), "2160p": (3840, 2160),
            "vertical": (1080, 1920), "shorts": (1080, 1920), "reels": (1080, 1920), "tiktok": (1080, 1920)}
-PLAN_KEYS = {"format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
+PLAN_KEYS = {"filmcraft", "format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
              "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone",
              "thumbnail", "story", "share", "sfx", "caption_style"}
 
@@ -298,13 +300,12 @@ def atempo(speed):
     return ",".join(parts + [f"atempo={speed:.4f}"])
 
 
-def text_filter(o, s, W, H, work, n):
-    """drawtext for one overlay dict {text, style, position?, start?, end?}."""
-    prof = s["profile"]
+def text_layout(o, s, W, H):
+    """(px, lines, accessible) for an overlay: its size, case and line wrapping, as drawn on a WxH canvas."""
     st = STYLES[o.get("style", "caption")]
     px = max(8, round(min(W, H) * st["size"] * s.get("text_scale", 1) * o.get("scale", 1)))
     text = o["text"]
-    cs = prof.get("caption_style", {})
+    cs = s["profile"].get("caption_style", {})
     case = cs.get("case") or ("upper" if cs.get("uppercase") else "none")
     if o.get("style") in ("caption", "hook") and case != "none":
         text = text.upper() if case == "upper" else text.lower()
@@ -320,13 +321,26 @@ def text_filter(o, s, W, H, work, n):
     while acc and len(lines) > 2 and px > base:  # accessible: at most 2 lines, shrinking back toward standard size
         px = max(base, round(px * 0.92))
         lines = wrap(px)
+    return px, lines, acc
+
+
+def pos_name(o, W, H):
+    """The POSITIONS key an overlay sits at: its own, else its style's (captions sit higher on vertical video)."""
+    pos = STYLES[o.get("style", "caption")]["pos"]
+    return o.get("position") or ("lower" if pos == "caption" and H > W else "bottom" if pos == "caption" else pos)
+
+
+def text_filter(o, s, W, H, work, n):
+    """drawtext for one overlay dict {text, style, position?, start?, end?}."""
+    prof = s["profile"]
+    st = STYLES[o.get("style", "caption")]
+    px, lines, acc = text_layout(o, s, W, H)
     tf = f"txt_{n}.txt"
     (work / tf).write_text("\n".join(lines), encoding="utf-8", newline="\n")  # drawtext treats \r as a 2nd line break
     role = o.get("font") or st["font"]
     font = find_font(prof.get("fonts", {}).get(role) or role)
     colors = prof.get("colors", {})
-    x, y = POSITIONS[o.get("position") or ("lower" if st["pos"] == "caption" and H > W else
-                                          "bottom" if st["pos"] == "caption" else st["pos"])]
+    x, y = POSITIONS[pos_name(o, W, H)]
     parts = [f"fontfile={ff_path(font)}", f"textfile={tf}", "expansion=none", "text_align=C",
              f"fontsize={px}", f"fontcolor={'0xFFFF00' if acc else hexcol(colors.get('text', '#FFFFFF'))}",
              f"line_spacing={round(px * 0.15)}", f"x={x}", f"y={y}"]
@@ -349,15 +363,38 @@ def hexcol(c):
     return "0x" + c.lstrip("#") if c.startswith("#") else c
 
 
+@functools.cache
+def has_nvenc():
+    """NVENC works and no other app (Instant Replay, Steam recording, OBS) is encoding: shared, it runs ~20x slower."""
+    try:
+        busy = run(["nvidia-smi", "--query-gpu=encoder.stats.sessionCount", "--format=csv,noheader"]).stdout.split()
+        if any(n.isdigit() and int(n) > 0 for n in busy):
+            return False
+    except (CFError, OSError):
+        pass  # no nvidia-smi: rely on the test encode
+    try:
+        run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=256x256:d=0.1", "-c:v", "h264_nvenc", "-f", "null", "-"])
+        return True
+    except CFError:
+        return False
+
+
+def venc(s, crf, x264_preset):
+    """NVIDIA GPU encoder when it works (settings encoder "cpu" forces libx264), else libx264."""
+    if s.get("encoder", "auto") != "cpu" and has_nvenc():
+        return ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", str(crf), "-b:v", "0"]
+    return ["-c:v", "libx264", "-preset", x264_preset, "-crf", str(crf)]
+
+
 def render_segment(c, i, s, W, H, fps, work, preview):
     out = work / f"seg_{i:03d}.mkv"
-    enc = ["-c:v", "libx264", "-preset", "ultrafast" if preview else "veryfast", "-crf", "28" if preview else "14",
+    enc = [*(venc(s, 28, "ultrafast") if preview else venc(s, 14, "veryfast")),
            "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"]
     dur = clip_len(c)
     if "card" in c:
         card = c["card"]
         bg = hexcol(card.get("bg") or s["profile"].get("colors", {}).get("card_bg", "#000000"))
-        texts = [text_filter({"text": card["text"], "style": "title", "position": "center" if not card.get("sub") else None},
+        texts = [text_filter({"text": card["text"], "style": "title", "position": "center"},
                              s, W, H, work, f"c{i}a")]
         if card.get("sub"):
             texts[0] = texts[0].replace("y=(h-text_h)/2", "y=h*0.40-text_h") if "y=(h-text_h)/2" in texts[0] else texts[0]
@@ -740,7 +777,7 @@ def write_thumbnail(video, t, out_jpg, text, s, work):
     vf = []
     if text:
         info = probe(video)
-        vf = ["-vf", text_filter({"text": text, "style": "callout", "scale": 1.75, "position": "lower"},
+        vf = ["-vf", text_filter({"text": text, "style": "callout", "scale": 2.2, "position": "lower"},
                                  s, info["width"], info["height"], work, "thumb")]
     run(["ffmpeg", "-ss", f"{t:.3f}", "-i", str(video), *vf, "-frames:v", "1", "-q:v", "2", str(out_jpg)], cwd=work)
 
@@ -754,7 +791,7 @@ def bake_poster(video, poster, enc, work):
     """Re-encode with the poster as frame 0 (audio copied); replace the video only if frames and length match."""
     tmp = video.with_name(video.stem + ".tmp.mp4")
     run(["ffmpeg", "-i", str(video), "-i", str(poster), "-filter_complex", "[0:v][1:v]overlay=enable='eq(n,0)'[v]",
-         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-c:a", "copy",
+         "-map", "[v]", "-map", "0:a?", *enc, "-pix_fmt", "yuv420p", "-c:a", "copy",
          "-movflags", "+faststart", str(tmp)], cwd=work)
     if nb_frames(tmp) != nb_frames(video) or abs(probe(tmp)["duration"] - probe(video)["duration"]) > 0.05:
         tmp.unlink()
@@ -897,7 +934,8 @@ def voice_of(plan, s):
     return tts.voice_settings(deep_merge(s["profile"].get("voice", {}), plan.get("voice") or {}))
 
 
-def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None, log=print, thumbnail_only=False):
+def prepare(plan_path, fmt=None, log=print):
+    """Everything decided before any media is made: settings, final clip list, music choice and timing."""
     plan = load_plan(plan_path)
     if fmt:
         plan["format"] = fmt
@@ -927,6 +965,44 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
         if ec.get("lines"):
             clips.append({"card": {"text": ec["lines"][0], "sub": "\n".join(ec["lines"][1:])},
                           "duration": ec.get("duration", 3), "transition": {"type": "fade", "duration": 0.5}})
+    return {"plan": plan, "s": s, "clips": clips, "src": src, "marks": marks, "track": track, "mood": mood,
+            "mopt": mopt, "mstart": mstart, "drop_out": drop_out, "warnings": warnings}
+
+
+def media(prep, starts, total, work, log=print):
+    """Narration, music bed, captions, overlays and SFX for a timeline (shared by render and the FilmCraft build)."""
+    plan, s, clips, src, marks = (prep[k] for k in ("plan", "s", "clips", "src", "marks"))
+    track, mood, mopt, mstart, drop_out = (prep[k] for k in ("track", "mood", "mopt", "mstart", "drop_out"))
+    lines = place(plan.get("narration") or [], starts, total)
+    narr, narr_lines = build_narration(lines, total, work, voice_of(plan, s), log)
+    bed = None
+    if track:
+        music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
+                       volume=mopt.get("volume", s["music_volume"]))
+        bed = work / "music.wav"
+        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
+    elif mood:
+        log(f"warning: no tracks in music/{mood}/ - rendering without music")
+    cap = caption_mode(plan)
+    caps = (transcript_captions(plan, clips, starts, s) if cap == "transcript" else
+            narration_captions(narr_lines, s) if cap == "narration" else
+            srt_captions(abspath(plan, cap)) if cap != "none" else [])
+    subs = place(caps, starts, total)
+    ac = plan.get("auto_callouts", s.get("auto_callouts", False))
+    if ac:
+        caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
+    texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
+    fx = sfx_events(plan, s, clips, starts, total, texts, drop_out)
+    fx_wav = build_sfx(fx, total, work)
+    if fx:
+        log(f"sfx: {len(fx)} effects ({', '.join(sorted(set(e['role'] for e in fx)))})")
+    return {"narr": narr, "narr_lines": narr_lines, "bed": bed, "caps": caps, "subs": subs, "texts": texts,
+            "fx": fx, "fx_wav": fx_wav}
+
+
+def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None, log=print, thumbnail_only=False):
+    p = prepare(plan_path, fmt, log)
+    plan, s, clips, src, marks, track, warnings = (p[k] for k in ("plan", "s", "clips", "src", "marks", "track", "warnings"))
     est = [clip_len(c) for c in clips]
     if validate_only:
         starts, total = timeline(clips, est, s)
@@ -966,33 +1042,9 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     starts, total = timeline(clips, durs, s)
     log(summary(plan, s, clips, durs, starts, total, warnings))
 
-    # narration + music
-    lines = place(plan.get("narration") or [], starts, total)
-    narr, narr_lines = build_narration(lines, total, work, voice_of(plan, s), log)
-    bed = None
-    if track:
-        music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
-                       volume=mopt.get("volume", s["music_volume"]))
-        bed = work / "music.wav"
-        log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
-    elif mood:
-        log(f"warning: no tracks in music/{mood}/ - rendering without music")
-
-    # text
-    cap = caption_mode(plan)
-    caps = (transcript_captions(plan, clips, starts, s) if cap == "transcript" else
-            narration_captions(narr_lines, s) if cap == "narration" else
-            srt_captions(abspath(plan, cap)) if cap != "none" else [])
-    subs = place(caps, starts, total)
-    ac = plan.get("auto_callouts", s.get("auto_callouts", False))
-    if ac:
-        caps = caps + auto_callouts(clips, starts, src, marks, s, ac if isinstance(ac, list) else ["kill", "death", "achievement"])
-    texts = place(plan.get("overlays") or [], starts, total, default_len=2.5) + place(caps, starts, total)
+    m = media(p, starts, total, work, log)
+    narr, bed, subs, texts, fx_wav = (m[k] for k in ("narr", "bed", "subs", "texts", "fx_wav"))
     vchain = [text_filter(o, s, W, H, work, n) for n, o in enumerate(texts)]
-    fx = sfx_events(plan, s, clips, starts, total, texts, drop_out)
-    fx_wav = build_sfx(fx, total, work)
-    if fx:
-        log(f"sfx: {len(fx)} effects ({', '.join(sorted(set(e['role'] for e in fx)))})")
 
     # join + final mix in one encode
     inputs, g = [], []
@@ -1047,9 +1099,9 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     elif narr:
         g.append("[n3]anullsink")
     g.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=first,alimiter=limit=0.95[aout]")
-    enc = (["-preset", "ultrafast", "-crf", "30"] if preview else ["-preset", "medium", "-crf", str(s.get("crf", 20))])
+    enc = venc(s, 30, "ultrafast") if preview else venc(s, s.get("crf", 20), "medium")
     run(["ffmpeg", *inputs, "-filter_complex", ";".join(g), "-map", v, "-map", "[aout]", "-t", f"{total:.3f}",
-         "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
+         *enc, "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", str(out)], cwd=work)
     for p in segs:  # rebuilt on every render; at -crf 14 they are bigger than the output
         p.unlink()

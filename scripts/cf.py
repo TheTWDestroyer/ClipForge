@@ -62,6 +62,19 @@ class CFError(Exception):
     """A user-facing error: printed without a traceback."""
 
 
+FILMCRAFT_CLIS = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/ArtCraft/FilmCraft/filmcraft-cli.exe",
+                  Path(os.environ.get("ProgramFiles", "")) / "ArtCraft/FilmCraft/filmcraft-cli.exe"]
+
+
+def filmcraft_cli(cfg):
+    """config filmcraft.cli, else filmcraft-cli on PATH, else the MSI install folders; None when not installed."""
+    own = (cfg.get("filmcraft") or {}).get("cli")
+    if own and Path(own).is_file():
+        return Path(own)
+    found = shutil.which("filmcraft-cli")
+    return Path(found) if found else next((p for p in FILMCRAFT_CLIS if p.is_file()), None)
+
+
 def tool(name):
     path = shutil.which(name)
     if not path:

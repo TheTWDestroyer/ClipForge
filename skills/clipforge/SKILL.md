@@ -119,6 +119,13 @@ When narration is on, write the voice-over script yourself, from what you actual
 
 ## 7. Summary -> preview -> final
 
+**FilmCraft editable mode.** If `PY SCRIPTS/filmcraft.py editable <plan>` prints `yes`, replace steps 2-4 below with:
+validate with `--validate --voice`, skip the preview, run `PY SCRIPTS/filmcraft.py build <plan>` (once per extra
+`--format`), show the summary and any "not in the FilmCraft project" line, and tell the user: "It's open in FilmCraft.
+Change anything, **save**, then tell me to render the final." On that request: `PY SCRIPTS/filmcraft.py export <plan>`,
+then steps 5-6. Plan changes later: `build` again; if it refuses because the project was edited in FilmCraft, ask
+before adding `--force` (it replaces their hand edits).
+
 1. Show a short summary: preset/profile, total length, each clip (time range, why: marker labels / what the frames
    showed), markers used vs skipped, music mood, narration lines.
 2. Unless `--no-preview` (or config `defaults.preview: false`): `PY SCRIPTS/render.py <plan> --preview`.

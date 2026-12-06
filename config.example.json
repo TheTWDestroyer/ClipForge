@@ -68,5 +68,9 @@
     "vision_detect": {
       "sample_every": 0.5
     }
+  },
+  "filmcraft": {
+    "editable": false,
+    "cli": null
   }
 }

@@ -55,6 +55,7 @@ Relative paths resolve against the plan file's folder. Times are seconds.
 | `caption_style` | string | `"standard"` (config `defaults.caption_style`) | `"accessible"` = 1.4x caption size, max 2 lines, yellow #FFFF00 text on an opaque black box, no outline |
 | `auto_callouts` | bool or list of types | preset | callouts for markers inside clips, e.g. `["kill"]` |
 | `end_card` | bool | preset | append the profile's end card (link / IP / Discord) |
+| `filmcraft` | bool | config `filmcraft.editable` | build an editable FilmCraft project instead of rendering (SKILL.md step 7) |
 | `logo` | bool | `true` | watermark the profile logo (skipped with a warning if the file is missing) |
 | `thumbnail` | `false` / object | `{}` (auto) | `{"at": output s, "text": "3-5 words", "bake": bool}`. Poster time: `at` (moved off cards/transitions to the nearest safe frame, with a warning), else first kill/death/achievement marker + 0.4 s, else middle of the longest clip. Writes `<name>.jpg` next to the MP4 (text in the title font on the accent box). `bake` puts the poster (no text) as frame 0 of the video; default true when the video is <= 180 s, longer gets the jpg only (summary says so). `render.py <plan> --thumbnail-only` redoes just the jpg from the existing render |
 | `story` | object | none | `{"angle", "hook", "moments": [str], "outro"}`, all four required when present. Printed first in the summary; missing = warning for every preset except `montage`. `moments` label chapters when a marker has no label |
@@ -94,9 +95,9 @@ Each transition overlaps two clips and shortens the total by its duration.
 | field | meaning |
 |---|---|
 | `text` | the text; `\n` for line breaks; long lines wrap automatically |
-| `style` | `hook` (big, top), `title` (huge, center), `caption` (bottom; lower-middle when vertical), `callout` (accent box), `step` (accent box top-left: "Step 2: ..."), `lower` (lower third) |
+| `style` | `hook` (big, top), `title` (largest, top; centered on title cards), `caption` (bottom; lower-middle when vertical), `callout` (accent box, top), `step` (accent box top-left: "Step 2: ..."), `lower` (lower third) |
 | timing | `start` + `end` (output seconds), **or** `clip` (index) + `at` (+ `dur`, default 2.5) relative to that clip's start on the output |
-| `position` | override: `top`, `upper`, `center`, `lower`, `bottom`, `top-left`, `lower-left` |
+| `position` | override (keep text at the top or bottom; use `upper`/`center` only when it would cover the action): `top`, `upper`, `center`, `lower`, `bottom`, `top-left`, `lower-left` |
 | `scale` | size multiplier (default 1) |
 | `font` | profile font key: `title`, `body`, `symbol` (for ☠ and other symbols) |
 
