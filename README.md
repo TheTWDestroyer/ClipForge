@@ -9,6 +9,15 @@ locally with ffmpeg; the only optional online step is edge-tts narration.
 /clipforge turn my last Destiny 2 clip into a YouTube video and a TikTok
 ```
 
+## Examples
+
+| Launch video (45 s) | A `short-highlight` ClipForge rendered | The OBS highlights script |
+|---|---|---|
+| <img src="docs/media/clipforge-launch.gif" width="480" alt="ClipForge launch video: 3 hours of footage, 0 seconds posted, then the /clipforge prompt and the ClipForge wordmark"> | <img src="docs/media/short-highlight.gif" width="200" alt="Vertical highlight with a Wait for it hook, KILL and x2 STREAK callouts and narrated captions"> | <img src="docs/media/obs-highlights.gif" width="480" alt="Gameplay at 3.6x speed while named replay clips appear in the recording folder after each kill and death"> |
+| The ClipForge pipeline from prompt to finished video. | Two kills, a death and an advancement, all found from the game log and the frames. Hype tone, Piper narration, captions on. | While you play: a named replay after each kill, death or advancement, plus a chapter on the recording. |
+
+All three use synthetic footage of an original blocky game; how they were made is in [docs/media/README.md](docs/media/README.md).
+
 Works with any game. Minecraft gets extra markers from its logs; every game gets hotkey markers, Steam timeline events,
 NVIDIA/Steam saved clips, OBS chapters, audio peaks and what Claude sees in the frames.
 
