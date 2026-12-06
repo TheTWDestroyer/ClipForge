@@ -972,7 +972,7 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     bed = None
     if track:
         music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
-                       volume=mopt.get("volume") or s["music_volume"])
+                       volume=mopt.get("volume", s["music_volume"]))
         bed = work / "music.wav"
         log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
     elif mood:
