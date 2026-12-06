@@ -300,13 +300,12 @@ def atempo(speed):
     return ",".join(parts + [f"atempo={speed:.4f}"])
 
 
-def text_filter(o, s, W, H, work, n):
-    """drawtext for one overlay dict {text, style, position?, start?, end?}."""
-    prof = s["profile"]
+def text_layout(o, s, W, H):
+    """(px, lines, accessible) for an overlay: its size, case and line wrapping, as drawn on a WxH canvas."""
     st = STYLES[o.get("style", "caption")]
     px = max(8, round(min(W, H) * st["size"] * s.get("text_scale", 1) * o.get("scale", 1)))
     text = o["text"]
-    cs = prof.get("caption_style", {})
+    cs = s["profile"].get("caption_style", {})
     case = cs.get("case") or ("upper" if cs.get("uppercase") else "none")
     if o.get("style") in ("caption", "hook") and case != "none":
         text = text.upper() if case == "upper" else text.lower()
@@ -322,13 +321,26 @@ def text_filter(o, s, W, H, work, n):
     while acc and len(lines) > 2 and px > base:  # accessible: at most 2 lines, shrinking back toward standard size
         px = max(base, round(px * 0.92))
         lines = wrap(px)
+    return px, lines, acc
+
+
+def pos_name(o, W, H):
+    """The POSITIONS key an overlay sits at: its own, else its style's (captions sit higher on vertical video)."""
+    pos = STYLES[o.get("style", "caption")]["pos"]
+    return o.get("position") or ("lower" if pos == "caption" and H > W else "bottom" if pos == "caption" else pos)
+
+
+def text_filter(o, s, W, H, work, n):
+    """drawtext for one overlay dict {text, style, position?, start?, end?}."""
+    prof = s["profile"]
+    st = STYLES[o.get("style", "caption")]
+    px, lines, acc = text_layout(o, s, W, H)
     tf = f"txt_{n}.txt"
     (work / tf).write_text("\n".join(lines), encoding="utf-8", newline="\n")  # drawtext treats \r as a 2nd line break
     role = o.get("font") or st["font"]
     font = find_font(prof.get("fonts", {}).get(role) or role)
     colors = prof.get("colors", {})
-    x, y = POSITIONS[o.get("position") or ("lower" if st["pos"] == "caption" and H > W else
-                                          "bottom" if st["pos"] == "caption" else st["pos"])]
+    x, y = POSITIONS[pos_name(o, W, H)]
     parts = [f"fontfile={ff_path(font)}", f"textfile={tf}", "expansion=none", "text_align=C",
              f"fontsize={px}", f"fontcolor={'0xFFFF00' if acc else hexcol(colors.get('text', '#FFFFFF'))}",
              f"line_spacing={round(px * 0.15)}", f"x={x}", f"y={y}"]

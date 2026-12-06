@@ -69,4 +69,27 @@ steps, _ = fcmap.commands(p, m, starts, total, fonts=set())
 first = [st for st in steps if st["id"] == "timeline.place"][:2]
 assert [st["params"]["track"] for st in first] == ["V1", "V2"], first
 assert any(st["id"] == "effects.apply" and st["params"]["effect"] == "gaussian_blur" for st in steps)
+
+# text, captions, audio (Task 4)
+BED = T / "bed.wav"
+run(["ffmpeg", "-f", "lavfi", "-i", "sine=f=330:d=20", BED])
+p, m, starts, total = build({
+    "music": {"track": str(BED)}, "captions": "narration", "sfx": [{"role": "impact", "t": 1.0}],
+    "overlays": [{"text": "Wait for it...", "style": "hook", "start": 0, "end": 2},
+                 {"text": "KILL", "style": "callout", "start": 2.5, "end": 4}],
+    "narration": [{"text": "First line here.", "start": 0.3}, {"text": "Second line now.", "start": 4.0}]})
+steps, unmapped = fcmap.commands(p, m, starts, total, fonts={"Impact", "Arial"})
+txt = [st for st in steps if st["id"] == "graphics.newText"]
+assert [t["params"]["text"] for t in txt] == ["Wait for it...", "KILL", "The End"], txt   # overlays + card text
+assert txt[0]["params"]["position"][1] < 1080 * 0.2, txt[0]                              # hook at the top
+look = [st for st in steps if st["id"] == "graphics.set"]
+assert look[0]["params"]["props"]["font"] == "Impact" and look[1]["params"]["props"].get("background"), look[:2]
+assert sum(st["id"] == "captions.add" for st in steps) == 2, [st for st in steps if st["id"] == "captions.add"]
+assert any(st["id"] == "captions.setStyle" and st["params"]["background"] is False for st in steps)  # no box, like render
+audio_only = [st for st in steps if st["id"] == "timeline.place" and st["params"].get("video") is False]
+assert len(audio_only) == 4, audio_only                                                   # 2 narration + bed + sfx
+assert not unmapped, unmapped
+steps2, unmapped2 = fcmap.commands(p, m, starts, total, fonts=set())
+assert any("not installed: used Arial Bold" in u for u in unmapped2), unmapped2
+assert fcmap.font_face(render.find_font("title"))[0] == "Impact"
 print("fcmap: all checks passed")
