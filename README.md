@@ -161,6 +161,11 @@ is the Blender MCP default. FilmCraft's docs mark bridge mode deprecated: if it 
 to `["mcp"]` and enable Settings > AI agents. After a render, `/clipforge` offers to import the `.otio` timeline,
 markers included. Details: `skills/clipforge/references/filmcraft.md`.
 
+**Editable mode:** set `"filmcraft": {"editable": true}` in `config.json` and ClipForge builds the whole edit (clips,
+text, captions, colour, zooms, transitions, narration, music, SFX, logo) as an editable FilmCraft project instead of
+rendering it. Change anything in FilmCraft, save, then tell Claude "render the final": FilmCraft exports the MP4 and
+ClipForge adds the thumbnail and share text. No control token or bridge is needed for this.
+
 ## Tests
 
 ```

@@ -169,9 +169,13 @@ def text_steps(prep, m, starts, total, fonts, unmapped):
             style_p.update(background=True, backgroundColor="#000000ff")
         out += [{"id": "captions.newTrack", "params": {"format": "Subtitle", "name": "Captions"}, "as": "cap"},
                 {"id": "captions.setStyle", "params": style_p}]
-        out += [{"id": "captions.add", "params": {"track": {"$": "cap.track"}, "seconds": round(c["start"], 3),
-                                                  "durationSeconds": round(c["end"] - c["start"], 3),
-                                                  "text": "\n".join(render.text_layout(c, s, W, H)[1])}} for c in subs]
+        fps = s["fps"]
+        for c in subs:  # whole frames: abutting cues would otherwise overlap after FilmCraft snaps them
+            a, b = round(c["start"] * fps), round(c["end"] * fps)
+            if b > a:
+                out.append({"id": "captions.add", "params": {"track": {"$": "cap.track"}, "seconds": a / fps,
+                                                             "durationSeconds": (b - a) / fps,
+                                                             "text": "\n".join(render.text_layout(c, s, W, H)[1])}})
     return out
 
 

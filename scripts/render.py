@@ -60,7 +60,7 @@ POSITIONS = {  # (x, y) drawtext expressions
 FORMATS = {"youtube": (1920, 1080), "1080p": (1920, 1080), "2k": (2560, 1440), "1440p": (2560, 1440),
            "4k": (3840, 2160), "2160p": (3840, 2160),
            "vertical": (1080, 1920), "shorts": (1080, 1920), "reels": (1080, 1920), "tiktok": (1080, 1920)}
-PLAN_KEYS = {"format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
+PLAN_KEYS = {"filmcraft", "format", "source", "output", "preset", "profile", "brand", "title", "settings", "clips", "overlays", "narration",
              "voice", "music", "captions", "analysis", "end_card", "logo", "notes", "auto_callouts", "tone",
              "thumbnail", "story", "share", "sfx", "caption_style"}
 

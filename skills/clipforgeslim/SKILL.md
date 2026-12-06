@@ -27,7 +27,10 @@ If something here is unclear or fails (first-time setup, a new game profile, Fil
    within 10% (`sum(out - in) / speed`, minus transitions). Read `REFS/edit-plan-schema.md` once, then write
    `<analysis dir>/<name>.plan.json` with `"analysis"` set to the analysis path. Montage: narration is hook + outro only.
    Run `PY SCRIPTS/render.py <plan> --validate --voice` (just `--validate` without narration) and fix what it reports.
-6. **Render.** Target up to 5 min: no preview, final straight away. Longer: one `--preview`, check 2 frames, then
+6. **FilmCraft?** If `PY SCRIPTS/filmcraft.py editable <plan>` prints `yes`: no preview; `PY SCRIPTS/filmcraft.py build <plan>`,
+   tell the user "It's open in FilmCraft. Change anything, **save**, then tell me to render the final.", and on that
+   request run `PY SCRIPTS/filmcraft.py export <plan>`. Ask before `build --force` (it replaces their edits). Else:
+   **Render.** Target up to 5 min: no preview, final straight away. Longer: one `--preview`, check 2 frames, then
    the final. Before the final, fill in `share` (3 titles, a description, hashtags) and `thumbnail.text` for YouTube.
    Final: `PY SCRIPTS/render.py <plan>` (it uses the NVIDIA encoder automatically when no other app is using it).
 7. **Report.** The MP4 path, its length, the `.share.md` path, and anything skipped, in 3-5 lines. For changes,

@@ -86,6 +86,11 @@ look = [st for st in steps if st["id"] == "graphics.set"]
 assert look[0]["params"]["props"]["font"] == "Impact" and look[1]["params"]["props"].get("background"), look[:2]
 assert sum(st["id"] == "captions.add" for st in steps) == 2, [st for st in steps if st["id"] == "captions.add"]
 assert any(st["id"] == "captions.setStyle" and st["params"]["background"] is False for st in steps)  # no box, like render
+cues = [st["params"] for st in steps if st["id"] == "captions.add"]
+fps = p["s"]["fps"]
+for c in cues:  # whole frames, so abutting cues never overlap after FilmCraft's frame snapping
+    assert abs(c["seconds"] * fps - round(c["seconds"] * fps)) < 1e-6 and abs(c["durationSeconds"] * fps - round(c["durationSeconds"] * fps)) < 1e-6, c
+assert all(a["seconds"] + a["durationSeconds"] <= b["seconds"] + 1e-9 for a, b in zip(cues, cues[1:])), cues
 audio_only = [st for st in steps if st["id"] == "timeline.place" and st["params"].get("video") is False]
 assert len(audio_only) == 4, audio_only                                                   # 2 narration + bed + sfx
 assert not unmapped, unmapped

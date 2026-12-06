@@ -11,12 +11,26 @@ filmcraft --control 9886                       (the app, started by scripts/star
   say to avoid.
 - The app and the bridge share `FILMCRAFT_CONTROL_TOKEN` (64 hex chars). `start_filmcraft.ps1` creates it in your
   user environment. Restart Claude Code once so the MCP server inherits it.
-- The CLI isn't on PATH. `.mcp.json` points at the MSI location
-  `%LOCALAPPDATA%\Programs\ArtCraft\FilmCraft\filmcraft-cli.exe`. For an all-users install, edit it to
-  `C:\Program Files\ArtCraft\FilmCraft\filmcraft-cli.exe`.
+- The CLI isn't on PATH. `.mcp.json` points at the all-users MSI location
+  `C:\Program Files\ArtCraft\FilmCraft\filmcraft-cli.exe`. For a per-user install, edit it to
+  `%LOCALAPPDATA%\Programs\ArtCraft\FilmCraft\filmcraft-cli.exe`.
 - FilmCraft's docs mark bridge mode **deprecated** (it prints a deprecation line and goes away in the next
   release). Their recommended replacement is plain `filmcraft-cli mcp` with Settings > AI agents > "Let AI agents
   use Craft apps" turned on. If the bridge stops working, change `args` in `.mcp.json` to `["mcp"]`.
+
+## Editable mode (`filmcraft.editable`)
+
+With `"filmcraft": {"editable": true}` in `config.json` (or plan key `"filmcraft": true`) and FilmCraft installed,
+`scripts/filmcraft.py build <plan>` builds the whole edit as a FilmCraft project with FilmCraft's headless engine (no
+app, token or bridge needed), saves `<name>.fcproj` next to where the MP4 goes, and opens it. Every element is its own
+FilmCraft object: clips on V1 (speed, fit as Motion scale, blur fill as a blurred copy on V1 under V2, zoom/punch as
+scale keyframes, grade as Color Grading), transitions, title cards (colour matte + text), overlays and callouts as
+text graphics on V3+, captions on caption track C1, game audio level and ducking, narration lines on A2, the music bed
+on A3, SFX on A4+, the logo on the top track, markers. Fonts FilmCraft can't see (not installed in Windows) fall back
+to Arial and are listed after the build. `scripts/filmcraft.py export <plan>` exports the **saved** project (H.264,
+captions burned in and as `.srt`, GPU encoder when free), then writes the thumbnail and `.share.md` from the plan.
+`build` refuses to replace a project saved in FilmCraft since the last build unless `--force`.
+`cli` in the config block overrides the detected `filmcraft-cli.exe`.
 
 ## Steps (after a final render)
 
