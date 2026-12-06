@@ -1,6 +1,6 @@
 # README media
 
-All three GIFs come from synthetic footage: a 30 s clip of an original blocky game drawn in a browser, plus a hand-written
+Everything here comes from synthetic footage: a 30 s clip of an original blocky game drawn in a browser, plus a hand-written
 `latest.log` with placeholder names (Player123, Goblin, Brute). No real recordings, chat or usernames.
 
 - `short-highlight.gif`: real ClipForge output. `analyze.py --profile <minecraft profile + vision_detect>` found
@@ -19,13 +19,13 @@ All three GIFs come from synthetic footage: a 30 s clip of an original blocky ga
   }
   ```
 
+- `clipforge-launch.mp4` / `.jpg`: the 45 s launch video (made with `/brag`) and its poster (frame 0 of the video).
+  Music: Latin Industries by Kevin MacLeod, incompetech.com, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 - `obs-highlights.gif`: 31.5-39.3 s of the launch video. The clip names and chapters on screen are the real output of
   `scripts/live/engine.py` (the engine behind `obs/clipforge_obs.py`), fed the same `latest.log` with a fake clock.
   The OBS window itself is redrawn (labels copied from the script), not a screen capture.
-- `clipforge-launch.gif`: the first 8 s of the 45 s launch video (made with `/brag`). The video's result scene plays the render above.
-  Music in the full video: Latin Industries by Kevin MacLeod, incompetech.com, CC BY 4.0.
 
-All three GIFs were made with this command (480 px, 12 fps, 8 s or less, 5 MB or less):
+Both GIFs were made with this command (480 px, 12 fps, 8 s or less, 5 MB or less):
 
 ```
 ffmpeg -ss S -t 8 -i in.mp4 -vf "fps=12,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer" out.gif
