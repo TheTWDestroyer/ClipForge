@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cf import (AUDIO_EXTS, BUNDLED_MUSIC, CONFIG_FILE, MOODS, MUSIC_DIR, PROFILES_DIR, VOICES_DIR, expand, globbed,  # noqa: E402
                 CFError, PY, find_font, load_config, load_profile)
+from tts import piper_module  # noqa: E402
 
 FILTERS = ["drawtext", "xfade", "acrossfade", "scdet", "sidechaincompress", "silencedetect", "astats", "zoompan"]
 FILMCRAFT_CLIS = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/ArtCraft/FilmCraft/filmcraft-cli.exe",
@@ -99,7 +100,7 @@ def main():
         f"{PY} -m pip install --user piper-tts")
     voice = load_profile("default").get("voice", {}).get("piper_voice", "en_US-ryan-high")
     add(f"piper voice '{voice}'", (VOICES_DIR / f"{voice}.onnx").is_file(), False, str(VOICES_DIR),
-        f'{PY} -m piper_tts.download_voices --download-dir "{VOICES_DIR}" {voice}')
+        f'{PY} -m {piper_module()}.download_voices --download-dir "{VOICES_DIR}" {voice}')
     add("edge-tts (online narration)", has_module("edge_tts"), False, "", f"{PY} -m pip install --user edge-tts")
 
     # Analysis extras
