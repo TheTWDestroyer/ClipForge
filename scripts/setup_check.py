@@ -159,6 +159,17 @@ def main():
         add("FILMCRAFT_CONTROL_TOKEN", os.environ.get("FILMCRAFT_CONTROL_TOKEN"), False, "",
             "powershell -File scripts\\start_filmcraft.ps1   (creates the token and starts FilmCraft; restart Claude Code once)")
 
+    # OBS highlights script needs OBS 30.2+ (chapter markers), Windows only
+    obs_exe = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "obs-studio/bin/64bit/obs64.exe"
+    if sys.platform == "win32" and obs_exe.is_file():
+        try:
+            ver = subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-Item '{obs_exe}').VersionInfo.ProductVersion"],
+                                 capture_output=True, text=True, timeout=20).stdout.strip()
+            ok = tuple(int(x) for x in re.findall(r"\d+", ver)[:2]) >= (30, 2)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            ver, ok = "unknown", True  # optional check: never fail setup on a lookup error
+        add("OBS >= 30.2 (highlights script)", ok, False, ver, "update OBS: highlights need 30.2+ for chapter markers")
+
     if "--json" in sys.argv:
         print(json.dumps(results, indent=2))
     else:
