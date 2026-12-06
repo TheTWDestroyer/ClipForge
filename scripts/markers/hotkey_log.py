@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from cf import expand, load_config  # noqa: E402
+from cf import CFError, expand, load_config  # noqa: E402
 from markers import in_window, mk  # noqa: E402
 
 
@@ -45,6 +45,8 @@ def vk(name):
 
 
 def listen():
+    if sys.platform != "win32":
+        raise CFError("Hotkey markers need Windows for now. On macOS/Linux use OBS chapter markers or Steam's marker key instead.")
     import ctypes
     import ctypes.wintypes as wt
     import winsound

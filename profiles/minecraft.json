@@ -8,9 +8,9 @@
   "logo_opacity": 0.9,
   "colors": { "text": "#FFFFFF", "outline": "#1B1B1B", "accent": "#55FF55", "card_bg": "#1E1E1E" },
   "fonts": {
-    "title": "C:/Windows/Fonts/impact.ttf",
-    "body": "C:/Windows/Fonts/arialbd.ttf",
-    "symbol": "C:/Windows/Fonts/seguisym.ttf"
+    "title": "title",
+    "body": "body",
+    "symbol": "symbol"
   },
   "caption_style": { "uppercase": true, "outline": 4, "box": false },
   "color_grade": "vivid",

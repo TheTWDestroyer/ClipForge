@@ -9,8 +9,9 @@ argument-hint: "make a 45s vertical highlight from my last Minecraft session, on
 You edit videos by writing an **edit plan (JSON)** and running the Python engine. Never hand-write long ffmpeg
 commands: change the plan and re-render.
 
-- Scripts: `${CLAUDE_SKILL_DIR}/../../scripts/` (below: `SCRIPTS`). Run them with `py -3` (Windows; the bare
-  `python` command may be the Microsoft Store stub).
+- Scripts: `${CLAUDE_SKILL_DIR}/../../scripts/` (below: `SCRIPTS`). Below, `PY` means `py -3` on Windows and `python3` elsewhere (on Windows the bare
+  `python` may be the Microsoft Store stub). Hotkey markers are Windows-only; on macOS/Linux use OBS chapter markers or
+  Steam's marker key.
 - References (read when you need them, not up front): `${CLAUDE_SKILL_DIR}/references/`
   - `edit-plan-schema.md`: every plan field (read before writing a plan)
   - `presets.md`, `profile-schema.md`, `marker-schema.md`, `sources.md`, `ffmpeg-recipes.md`, `filmcraft.md`
@@ -18,8 +19,8 @@ commands: change the plan and re-render.
 ## 0. First use
 
 If `~/.clipforge/setup_ok` does not exist (or `config.json` is missing; it is git-ignored and personal, and
-`config.example.json` is the template): run `py -3 SCRIPTS/setup_check.py`. On `FAIL`, show the fix commands and stop.
-If config paths look wrong or empty, run `py -3 SCRIPTS/setup_check.py --write-config` (auto-detects OBS / Steam / NVIDIA /
+`config.example.json` is the template): run `PY SCRIPTS/setup_check.py`. On `FAIL`, show the fix commands and stop.
+If config paths look wrong or empty, run `PY SCRIPTS/setup_check.py --write-config` (auto-detects OBS / Steam / NVIDIA /
 Minecraft folders and the Minecraft name), show the user what it found, and fix `config.json` together with them.
 Then create `~/.clipforge/setup_ok`. Warnings (no music, no FilmCraft) do not block: mention them once.
 
@@ -28,6 +29,7 @@ Then create `~/.clipforge/setup_ok`. Warnings (no music, no FilmCraft) do not bl
 Extract: footage (path, recording id, "my last session", a game), preset, target length, profile (+ brand),
 export format, music mood, narration (on unless the user says "no voice"/"no narration", or config
 `defaults.narration` is false), marker filters ("only kills", "no deaths", "funny deaths montage"), `--no-preview`.
+Captions are on by default; "no captions" -> `captions: "none"`; "bigger captions" / "accessible captions" -> `caption_style: "accessible"`.
 Export format (`"format"` in the plan): YouTube/landscape/1080p -> `youtube`, 2K/1440p -> `2k`, 4K -> `4k`,
 Shorts/Reels/TikTok/vertical -> `shorts`/`reels`/`tiktok`. No format -> the preset's own size (config `defaults.format`
 if set). Several sizes asked ("YouTube and a Short") -> one plan, render once per `--format`.
@@ -49,15 +51,15 @@ Ask only when the preset or length is truly unclear. Use one question with optio
 ## 2. Find the footage
 
 - Path given: use it.
-- "My last session" / "last <game> session": `py -3 SCRIPTS/footage.py latest --game <profile game_match>`.
+- "My last session" / "last <game> session": `PY SCRIPTS/footage.py latest --game <profile game_match>`.
   It returns `recording` + `alternatives` (newer OBS files have no game name). If an alternative is newer, analyze it
   too, quickly (`--no-frames`), and pick the one whose markers/logs fit the game. Tell the user which file you used.
-- To browse: `py -3 SCRIPTS/footage.py list [--game X] [--source obs,steam,nvidia]`.
+- To browse: `PY SCRIPTS/footage.py list [--game X] [--source obs,steam,nvidia]`.
 Steam recordings are stitched to MP4 automatically (stream copy) by analyze/prepare.
 
 ## 3. Analyze
 
-`py -3 SCRIPTS/analyze.py "<path or recording id>" --profile <p> [--brand B] [--transcribe]`
+`PY SCRIPTS/analyze.py "<path or recording id>" --profile <p> [--brand B] [--transcribe]`
 - `--transcribe` for tutorials, "auto-captions", or when the user talks on mic and wants captions.
 - Long recordings (>30 min) skip scene detection unless `--scenes`. Use `--every 5` (or more) for hours of footage.
 It prints the analysis.json path, marker counts, and contact-sheet paths.
@@ -88,7 +90,7 @@ It prints the analysis.json path, marker counts, and contact-sheet paths.
 
 Read `references/edit-plan-schema.md`, then write `<analysis output_dir>/<name>.plan.json` with `"analysis"` pointing at
 the analysis.json (this enables auto callouts, punch-in zooms on kills, and transcript captions).
-Run `py -3 SCRIPTS/render.py <plan> --validate` and fix every error.
+Run `PY SCRIPTS/render.py <plan> --validate` and fix every error.
 SFX are automatic for short-highlight/montage/trailer. Add a manual `sfx` event only for a moment that needs one (e.g. an `impact` on a reveal), or `sfx: false` for a calm edit.
 For short-highlight/trailer/montage, set `music.drop_at` to the start of the strongest moment (the hook or the first must-include kill). Check the summary for a "drop lands at X s instead of Y s" (or no-drop) warning and adjust `drop_at` or the track.
 
@@ -102,7 +104,7 @@ When narration is on, write the voice-over script yourself, from what you actual
   silence on the big moments lets the game audio land. Never describe what is plainly on screen.
 - Length: one sentence per line, ~2.5 words per second of space. Montage: hook + outro only.
 - Place lines clip-relative (`{"text", "clip": i, "at": s}`) so they follow cut changes.
-- Then run `py -3 SCRIPTS/render.py <plan> --validate --voice`: it speaks every line (cached for the render) and prints
+- Then run `PY SCRIPTS/render.py <plan> --validate --voice`: it speaks every line (cached for the render) and prints
   each line's real start-end. Fix every overlap / past-the-end warning by shortening lines or moving them.
 - Show the script in the summary (step 7) so the user can change words before the final render.
 
@@ -110,17 +112,17 @@ When narration is on, write the voice-over script yourself, from what you actual
 
 1. Show a short summary: preset/profile, total length, each clip (time range, why: marker labels / what the frames
    showed), markers used vs skipped, music mood, narration lines.
-2. Unless `--no-preview` (or config `defaults.preview: false`): `py -3 SCRIPTS/render.py <plan> --preview`.
+2. Unless `--no-preview` (or config `defaults.preview: false`): `PY SCRIPTS/render.py <plan> --preview`.
    Grab 3-4 frames from the preview (`ffmpeg -ss T -i preview.mp4 -frames:v 1 f.png`) and look at them: text
    readable and on screen, zooms sensible, nothing black. Fix the plan and re-preview if needed.
 3. Before the final, finish the plan (one final render, not two): write `share` in the plan's tone (3 titles in the
    tone, a description that adds context and doesn't repeat the title, hashtags: the game, the genre, #shorts for
    vertical, the brand; if a trending lookup ran earlier, use its title patterns and top tags), and for YouTube set
    `thumbnail.text` (3-5 words, the hook) after checking the preview's `.jpg`.
-4. Final: `py -3 SCRIPTS/render.py <plan>` (`--format 4k`, `--format shorts`... for each extra size; text, zooms and
+4. Final: `PY SCRIPTS/render.py <plan>` (`--format 4k`, `--format shorts`... for each extra size; text, zooms and
    callouts scale to the size, and a landscape edit exported vertical fills the frame with a blurred background). Output goes to `output/` next to the source (stitched Steam footage:
    `~/Videos/ClipForge`). An `.otio` timeline with markers is written next to the MP4.
-5. Look at the `.jpg`. To change only its text, edit `thumbnail.text` and run `py -3 SCRIPTS/render.py <plan> --thumbnail-only`
+5. Look at the `.jpg`. To change only its text, edit `thumbnail.text` and run `PY SCRIPTS/render.py <plan> --thumbnail-only`
    (redoes the jpg of the newest render). Show the user the `.share.md` path. Bundled music's credit is already in it
    (description, post and TikTok caption): tell them to keep it.
 6. Report the MP4 path, its length, and anything skipped (no music tracks, missing logo...).

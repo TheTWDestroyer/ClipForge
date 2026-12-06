@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cf import CFError, ff_path, load_config, load_profile, main_guard, profile_for, output_dir_for, probe, run  # noqa: E402
+from cf import CFError, ff_path, find_font, load_config, load_profile, main_guard, profile_for, output_dir_for, probe, run  # noqa: E402
 import footage  # noqa: E402
 import markers  # noqa: E402
 import sources  # noqa: E402
@@ -76,7 +76,7 @@ def sample_times(duration, every, max_frames, marks):
     return sorted(t for t in times if t < duration - 0.1), near, every
 
 
-def extract_frames(path, times, near, outdir, font="C:/Windows/Fonts/arialbd.ttf"):
+def extract_frames(path, times, near, outdir, font="body"):
     fdir, sdir = outdir / "frames", outdir / "sheets"
     for d in (fdir, sdir):
         d.mkdir(parents=True, exist_ok=True)
@@ -87,7 +87,7 @@ def extract_frames(path, times, near, outdir, font="C:/Windows/Fonts/arialbd.ttf
         i, t = args
         label = f"{int(t // 60)}m{t % 60:04.1f}s" + (f" {LETTER[near[t].split('@')[0]]}" if t in near else "")
         run(["ffmpeg", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1", "-vf",
-             f"scale=320:-2,drawtext=fontfile={ff_path(font)}:text='{label}':fontsize=18:fontcolor=white:"
+             f"scale=320:-2,drawtext=fontfile={ff_path(find_font(font))}:text='{label}':fontsize=18:fontcolor=white:"
              "box=1:boxcolor=black@0.6:boxborderw=4:x=6:y=6", "-q:v", "5", fdir / f"f_{i:05d}.jpg"])
 
     with ThreadPoolExecutor(4) as ex:
@@ -184,8 +184,7 @@ def main():
     if not a.no_frames:
         times, near, every = sample_times(info["duration"], a.every, a.max_frames, marks)
         log(f"sampling {len(times)} frames (every {every:.1f}s + around markers)")
-        frames, sheets = extract_frames(path, times, near, outdir, prof.get("fonts", {}).get("body") or
-                                        "C:/Windows/Fonts/arialbd.ttf")
+        frames, sheets = extract_frames(path, times, near, outdir, prof.get("fonts", {}).get("body") or "body")
     transcript = transcribe(path, a.model, a.device) if a.transcribe else None
 
     result = {

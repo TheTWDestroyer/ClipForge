@@ -13,7 +13,7 @@ A profile holds a game's or project's branding and marker rules. **To add a game
 | `logo_position` | `"top-right"` | `top-right`, `top-left`, `bottom-right`, `bottom-left` |
 | `logo_scale`, `logo_opacity` | `0.12`, `0.85` | width as a fraction of the canvas; alpha |
 | `colors` | `{"text", "outline", "accent", "card_bg"}` | hex colors. `accent` fills callout/step boxes, `card_bg` is title/end cards |
-| `fonts` | `{"title", "body", "symbol"}` | .ttf/.otf paths. `symbol` must contain ☠ etc. (Segoe UI Symbol) |
+| `fonts` | `{"title", "body", "symbol"}` | Each value is a role (`title`, `body`, `symbol`), a family name (`"Impact"`) or a .ttf/.otf path. Roles fall back per OS: Windows Impact / Arial Bold / Segoe UI Symbol, macOS Impact / Arial Bold / Apple Symbols, Linux DejaVu Sans. `symbol` must contain ☠ etc. `setup_check` reports a font it can't find |
 | `caption_style` | `{"case": "upper", "outline": 4}` | caption/hook casing (`case`: `upper`, `lower`, `none`; `uppercase: true` still works) and outline thickness. A tone's `caption_style` merges into it |
 | `color_grade` | `"vivid"` | overrides the preset grade |
 | `music_moods` | `{"montage": "hype", ...}` | default mood per preset |
