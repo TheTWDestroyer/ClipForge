@@ -1,0 +1,7 @@
+# All optional: ClipForge's core (find, analyze, render) needs only Python + ffmpeg.
+piper-tts          # offline narration
+edge-tts           # online narration voices
+faster-whisper     # mic transcripts / auto-captions
+opencv-python-headless  # vision_detect template cues
+numpy              # beat sync, vision cues
+opentimelineio     # timeline export

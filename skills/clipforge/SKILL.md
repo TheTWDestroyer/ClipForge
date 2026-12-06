@@ -19,7 +19,7 @@ commands: change the plan and re-render.
 ## 0. First use
 
 If `~/.clipforge/setup_ok` does not exist (or `config.json` is missing; it is git-ignored and personal, and
-`config.example.json` is the template): run `PY SCRIPTS/setup_check.py`. On `FAIL`, show the fix commands and stop.
+`config.example.json` is the template): run `PY SCRIPTS/setup_check.py`. On `FAIL`, suggest running the installer first (`install.ps1` on Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`; `install.sh` elsewhere: `sh install.sh`), then show the manual fix lines and stop.
 If config paths look wrong or empty, run `PY SCRIPTS/setup_check.py --write-config` (auto-detects OBS / Steam / NVIDIA /
 Minecraft folders and the Minecraft name), show the user what it found, and fix `config.json` together with them.
 Then create `~/.clipforge/setup_ok`. Warnings (no music, no FilmCraft) do not block: mention them once.

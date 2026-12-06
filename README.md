@@ -35,25 +35,40 @@ footage.py   markers/     analyze.py    (Claude writes)      ffmpeg
 | `scripts/markers/hotkey_log.py` | run while playing: F9 = marker, F10 = marker + tag |
 | `scripts/start_filmcraft.ps1` | starts FilmCraft with its control port for the MCP bridge |
 
-## Setup (Windows)
+## Setup
 
-1. **Python 3.9+**: `py -3 --version` (install: `winget install -e --id Python.Python.3.12`).
+Run one command from the ClipForge folder. It installs Python 3.9+, ffmpeg, the optional Python packages
+(`requirements.txt`), the Piper voice, and writes your `config.json`. Safe to re-run; it prints `[ok]` / `[skip]` / `[warn]`.
+
+- Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`
+- macOS / Linux: `sh install.sh` (on Linux with an externally-managed Python it falls back to a venv in `~/.clipforge/venv`)
+
+Then install the plugin in Claude Code:
+```
+/plugin marketplace add <path to your ClipForge folder>
+/plugin install clipforge@clipforge-local
+```
+
+`install.sh` and macOS/Linux support have not been tested on real macOS/Linux machines yet.
+
+### Manual setup
+
+1. **Python 3.9+**: `py -3 --version` (install: `winget install -e --id Python.Python.3.12`). macOS/Linux: `python3 --version`.
 2. **ffmpeg** (full build):
    `winget install -e --id Gyan.FFmpeg`. Open a new terminal / restart Claude Code afterwards so PATH updates.
+   macOS: `brew install ffmpeg`. Debian/Ubuntu: `sudo apt install ffmpeg`.
 3. **Python packages**:
    ```
-   py -3 -m pip install --user piper-tts edge-tts faster-whisper opencv-python-headless numpy
+   py -3 -m pip install --user -r requirements.txt
    ```
+   (macOS/Linux: `python3 -m pip install --user -r requirements.txt`)
 4. **A Piper voice** (offline narration, about 120 MB):
    ```
    py -3 -m piper_tts.download_voices --download-dir "%USERPROFILE%\.clipforge\voices" en_US-ryan-high
    ```
-5. **Install the plugin** in Claude Code:
-   ```
-   /plugin marketplace add <path to your ClipForge folder>
-   /plugin install clipforge@clipforge-local
-   ```
-6. **Config**: `py -3 scripts\setup_check.py --write-config` creates your `config.json` from `config.example.json`
+   (macOS/Linux: `python3 -m piper_tts.download_voices --download-dir ~/.clipforge/voices en_US-ryan-high`)
+5. **Plugin**: the two `/plugin` commands above.
+6. **Config**: `py -3 scripts\setup_check.py --write-config` (or `python3 scripts/setup_check.py --write-config`) creates your `config.json` from `config.example.json`
    and fills in what it detects (OBS, Steam, NVIDIA folders, Minecraft log folders, player name). Check it. It holds
    local paths, so it is git-ignored and never committed. `/clipforge` runs this check on first use too.
 7. **Music**: add royalty-free tracks to `music/<mood>/` (see `music/README.md`). 10 CC BY 4.0 tracks are bundled
