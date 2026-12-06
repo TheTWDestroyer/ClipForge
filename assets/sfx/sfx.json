@@ -1,0 +1,227 @@
+[
+  {
+    "file": "impact/crunch-0.ogg",
+    "role": "impact",
+    "duration": 0.777,
+    "bright": "balanced",
+    "source": "Kenney Sci-fi Sounds",
+    "source_page": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "impact/crunch-1.ogg",
+    "role": "impact",
+    "duration": 1.357,
+    "bright": "balanced",
+    "source": "Kenney Sci-fi Sounds",
+    "source_page": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "impact/punch-heavy-0.ogg",
+    "role": "impact",
+    "duration": 0.649,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "impact/punch-heavy-1.ogg",
+    "role": "impact",
+    "duration": 0.536,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "impact/punch-heavy-2.ogg",
+    "role": "impact",
+    "duration": 0.457,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "impact/punch-heavy-3.ogg",
+    "role": "impact",
+    "duration": 0.474,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "hit/punch-medium-0.ogg",
+    "role": "hit",
+    "duration": 0.431,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "hit/punch-medium-1.ogg",
+    "role": "hit",
+    "duration": 0.402,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "hit/punch-medium-2.ogg",
+    "role": "hit",
+    "duration": 0.541,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "hit/punch-medium-3.ogg",
+    "role": "hit",
+    "duration": 0.455,
+    "bright": "warm",
+    "source": "Kenney Impact Sounds",
+    "source_page": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "sting/error-1.ogg",
+    "role": "sting",
+    "duration": 0.162,
+    "bright": "bright",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "sting/error-2.ogg",
+    "role": "sting",
+    "duration": 0.165,
+    "bright": "bright",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "sting/error-3.ogg",
+    "role": "sting",
+    "duration": 0.533,
+    "bright": "bright",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "sting/error-4.ogg",
+    "role": "sting",
+    "duration": 0.104,
+    "bright": "balanced",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "sting/laser-retro-0.ogg",
+    "role": "sting",
+    "duration": 0.235,
+    "bright": "balanced",
+    "source": "Kenney Sci-fi Sounds",
+    "source_page": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "sting/laser-retro-1.ogg",
+    "role": "sting",
+    "duration": 0.236,
+    "bright": "balanced",
+    "source": "Kenney Sci-fi Sounds",
+    "source_page": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "whoosh/whoosh-air.ogg",
+    "role": "whoosh",
+    "duration": 0.447,
+    "bright": "balanced",
+    "source": "generated",
+    "source_page": null,
+    "license": "CC0"
+  },
+  {
+    "file": "whoosh/whoosh-low.ogg",
+    "role": "whoosh",
+    "duration": 0.497,
+    "bright": "warm",
+    "source": "generated",
+    "source_page": null,
+    "license": "CC0"
+  },
+  {
+    "file": "whoosh/whoosh-mid.ogg",
+    "role": "whoosh",
+    "duration": 0.597,
+    "bright": "balanced",
+    "source": "generated",
+    "source_page": null,
+    "license": "CC0"
+  },
+  {
+    "file": "rise/rise-noise.ogg",
+    "role": "rise",
+    "duration": 1.5,
+    "bright": "bright",
+    "source": "generated",
+    "source_page": null,
+    "license": "CC0"
+  },
+  {
+    "file": "rise/rise-tone.ogg",
+    "role": "rise",
+    "duration": 2.0,
+    "bright": "warm",
+    "source": "generated",
+    "source_page": null,
+    "license": "CC0"
+  },
+  {
+    "file": "ui/click-1.ogg",
+    "role": "ui",
+    "duration": 0.097,
+    "bright": "balanced",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "ui/click-2.ogg",
+    "role": "ui",
+    "duration": 0.012,
+    "bright": "balanced",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "ui/click-3.ogg",
+    "role": "ui",
+    "duration": 0.007,
+    "bright": "balanced",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  },
+  {
+    "file": "ui/click-4.ogg",
+    "role": "ui",
+    "duration": 0.022,
+    "bright": "bright",
+    "source": "Kenney Interface Sounds",
+    "source_page": "https://kenney.nl/assets/interface-sounds",
+    "license": "CC0"
+  }
+]

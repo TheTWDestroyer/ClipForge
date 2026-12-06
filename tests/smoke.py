@@ -4,6 +4,8 @@ Run: py -3 tests/smoke.py   (needs ffmpeg; ~1 minute). Leaves its files in a tem
 """
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,7 +48,8 @@ cfg = {"player_name": "Player123", "work_dir": str(T / "work"),
 prof = json.loads((ROOT / "profiles" / "minecraft.json").read_text(encoding="utf-8"))
 prof["marker_sources"].append("vision_detect")
 (T / "test_profile.json").write_text(json.dumps(prof), encoding="utf-8")
-env = dict(os.environ, CLIPFORGE_CONFIG=str(T / "config.json"))
+(T / "nomusic").mkdir()
+env = dict(os.environ, CLIPFORGE_CONFIG=str(T / "config.json"), CLIPFORGE_MUSIC=str(T / "nomusic"))  # bundled music
 
 
 def py(*args):
@@ -66,7 +69,7 @@ assert an["contact_sheets"] and any(c["must_include"] for c in an["candidates"])
 # 2. short-highlight preview with narration, captions and auto callouts
 analysis = "rec/output/2026-12-01 21-00-00.analysis/analysis.json"
 plan = {"source": str(REC), "preset": "short-highlight", "profile": str(T / "test_profile.json"), "title": "smoke",
-        "analysis": analysis, "music": False, "captions": "narration",
+        "analysis": analysis, "music": "hype", "captions": "narration",
         "clips": [{"in": 1, "out": 7}, {"in": 17, "out": 26, "transition": {"type": "slideup", "duration": 0.3}},
                   {"in": 40, "out": 48, "transition": "fade"}],
         "overlays": [{"text": "Wait for it...", "style": "hook", "start": 0, "end": 2}],
@@ -76,18 +79,63 @@ py(SCRIPTS / "render.py", "short.plan.json", "--preview")
 out = T / "rec/output/smoke_short-highlight_preview.mp4"
 info = probe(out)
 assert (info["width"], info["height"]) == (432, 768) and 20 < info["duration"] < 24, info
+# auto SFX: mixed to sfx.wav, and the limiter still holds the final mix under 0 dB
+assert (T / "rec/output/.clipforge_work/smoke_short-highlight/sfx.wav").is_file()
+vol = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+                     capture_output=True, text=True).stderr
+assert float(re.search(r"max_volume: (-?[\d.]+) dB", vol).group(1)) <= -0.5, vol
+# thumbnail baked as frame 0: frame 0 matches the poster jpg better than frame 1 does
+jpg = out.with_suffix(".jpg")
+assert jpg.is_file(), jpg
+
+
+def gray(*args):
+    import numpy as np
+    raw = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", *map(str, args), "-vf", "scale=64:64,format=gray",
+                          "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).astype(float)
+
+
+poster = gray("-i", jpg)
+d0 = abs(gray("-i", out) - poster).mean()
+d1 = abs(gray("-i", out, "-ss", "0.04") - poster).mean()  # output-side -ss: the next frame after the poster
+assert d0 < d1, (d0, d1)
+share = out.with_name(out.stem + ".share.md").read_text(encoding="utf-8")
+assert "Music: " in share and "CC BY 4.0" in share.split("## Description")[1].split("## Hashtags")[0], share
+assert "smoke_short-highlight_preview.jpg" in share and out.with_suffix(".srt").is_file(), share
 log = py(SCRIPTS / "render.py", "short.plan.json", "--validate", "--voice")  # real narration timing, no video
 assert "voice   0.50-" in log, log
 py(SCRIPTS / "render.py", "short.plan.json", "--preview", "--format", "youtube")  # vertical edit -> landscape
 assert (probe(T / "rec/output/smoke_short-highlight_youtube_preview.mp4")["width"]) == 768
 
+# captions default to auto: narration -> narration captions, nothing to caption -> none
+auto = {k: v for k, v in plan.items() if k != "captions"}
+(T / "auto.plan.json").write_text(json.dumps(auto))
+assert "captions: auto (narration)" in py(SCRIPTS / "render.py", "auto.plan.json", "--validate")
+quiet = {k: v for k, v in auto.items() if k not in ("narration", "analysis")}
+(T / "quiet.plan.json").write_text(json.dumps(quiet))
+assert "captions: auto (none)" in py(SCRIPTS / "render.py", "quiet.plan.json", "--preview")
+# accessible style: validates, and the caption is yellow on black in the bottom third
+acc = dict(auto, caption_style="accessible", title="smoke_acc")
+(T / "acc.plan.json").write_text(json.dumps(acc))
+py(SCRIPTS / "render.py", "acc.plan.json", "--preview")
+raw = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-ss", "1.0", "-i",
+                      str(T / "rec/output/smoke_acc_short-highlight_preview.mp4"), "-vf", "scale=108:192",
+                      "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+bottom = raw[len(raw) * 2 // 3:]
+yellow = sum(1 for i in range(0, len(bottom) - 2, 3) if bottom[i] > 200 and bottom[i + 1] > 200 and bottom[i + 2] < 80)
+assert yellow > 20, yellow
+
 # 3. final montage, beat-synced to the click track, with OTIO export
 plan = {"source": str(REC), "preset": "montage", "profile": str(T / "test_profile.json"), "title": "smoke",
-        "analysis": analysis, "music": {"track": str(T / "click120.wav")}, "end_card": False,
+        "analysis": analysis, "music": {"track": str(T / "click120.wav"), "start": 0.25}, "end_card": False,
         "clips": [{"in": 1, "out": 7}, {"in": 16, "out": 26}, {"in": 28, "out": 33}]}
 (T / "montage.plan.json").write_text(json.dumps(plan))
 log = py(SCRIPTS / "render.py", "montage.plan.json")
-assert "beat sync" in log, log
+assert "beat sync" in log and "from 0.2s" in log, log
+# clicks at 0.25 + 0.5k; starting the music 0.25 s in puts beats (and so every cut) on multiples of 0.5 s
+cut_starts = [float(x) for x in re.findall(r"\] @\s*([\d.]+)s", log)]
+assert len(cut_starts) >= 3 and all(abs(t * 2 - round(t * 2)) < 0.1 for t in cut_starts), cut_starts
 out = T / "rec/output/smoke_montage.mp4"
 assert probe(out)["width"] == 1920
 try:
