@@ -229,9 +229,11 @@ assert s["title"]["top_words"][0][0] not in {"the", "a", "and"}
 **Interfaces:**
 - Consumes: the final renders from the user's own footage (all features above).
 
-- [ ] **Step 1: Ask the user** which recordings they're happy to make public (Minecraft plus one other game) and which server brand, if any, may appear. Don't pick footage yourself: recordings can show chat, usernames and server IPs.
-- [ ] **Step 2: Render two examples with `/clipforge`.** A 20-30 s `short-highlight` (shorts format, accessible captions) and a `montage` (youtube format). Review the frames for usernames/chat the user wouldn't want public; blur them with a `crop` or choose different clips.
-- [ ] **Step 3: Make GIF previews.** Use 480 px wide, 12 fps, ≤ 8 s each:
+- [x] **Step 1 (replaced 2026-12-05):** the user chose the `/brag` launch video instead of their own footage. Its gameplay is synthetic, so no recordings, chat or usernames go public.
+- ~~**Step 1: Ask the user**~~ which recordings they're happy to make public (Minecraft plus one other game) and which server brand, if any, may appear. Don't pick footage yourself: recordings can show chat, usernames and server IPs.
+- [x] **Step 2 (replaced):** a `short-highlight` rendered by ClipForge from that synthetic footage, plus the launch video's OBS-script scene.
+- ~~**Step 2: Render two examples with `/clipforge`.**~~ A 20-30 s `short-highlight` (shorts format, accessible captions) and a `montage` (youtube format). Review the frames for usernames/chat the user wouldn't want public; blur them with a `crop` or choose different clips.
+- [x] **Step 3: Make GIF previews.** Use 480 px wide, 12 fps, ≤ 8 s each:
   `ffmpeg -ss S -t 8 -i in.mp4 -vf "fps=12,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer" out.gif`. Check each is ≤ 5 MB.
-- [ ] **Step 4: Add the Examples section to the README.** Put the GIFs side by side with a caption and the exact `/clipforge` request that made each. Full MP4s go in a GitHub release or YouTube link, not in git.
+- [x] **Step 4: Add the Examples section to the README.** Put the GIFs side by side with a caption and the exact `/clipforge` request that made each. Full MP4s go in a GitHub release or YouTube link, not in git.
 - [ ] **Step 5: Commit** `docs: README examples`.
