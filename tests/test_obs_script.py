@@ -138,11 +138,19 @@ with tempfile.TemporaryDirectory() as d:
     first = tmp / "Replay 2026-12-01 21-00-30 Minecraft 1.21.1 - Death.mp4"
     assert first.is_file() and not rp.exists()
     rp.write_bytes(b"b")
-    mod.S["labels"].append("Death")
+    mod.S["labels"].append(("Death", time.time()))
     on_event(fake.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED)
     run_tick()
     assert (tmp / "Replay 2026-12-01 21-00-30 Minecraft 1.21.1 - Death (2).mp4").read_bytes() == b"b"
     assert first.read_bytes() == b"a" and not rp.exists()
+
+    # 3b. a stale label (its save never produced an event) is dropped, not given to the next clip
+    rp.write_bytes(b"c")
+    mod.S["labels"][:] = [("Kill", time.time() - 60)]
+    on_event(fake.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED)
+    run_tick()
+    assert rp.exists() and mod.S["labels"] == [], mod.S["labels"]
+    rp.unlink()
 
     # 4. save hotkey saves; mark hotkey writes marker only
     saves = state["saves"]
