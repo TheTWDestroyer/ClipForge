@@ -45,3 +45,15 @@ except cf.CFError as e:
     assert "(details:" in str(e), str(e)
 
 print("test_errors: all checks passed")
+
+
+# profile font files resolve relative to the profile, like logos
+pdir = tmp / "profiles"
+(pdir / "assets/fonts").mkdir(parents=True)
+(pdir / "assets/fonts/X.ttf").write_bytes(b"")
+(pdir / "g.json").write_text('{"fonts": {"title": "assets/fonts/X.ttf", "body": "body"}}', encoding="utf-8")
+f = cf.load_profile(str(pdir / "g.json"))["fonts"]
+assert f["title"] == str((pdir / "assets/fonts/X.ttf").resolve()) and f["body"] == "body", f
+print("profile fonts ok")
+assert Path(cf.find_font(str(pdir / "assets/fonts/Missing.ttf"))).name.lower() == "arialbd.ttf" or sys.platform != "win32"
+print("missing font falls back ok")

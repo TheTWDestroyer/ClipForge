@@ -146,6 +146,10 @@ def load_profile(name, brand=None):
     for key in ("logo",):  # profile-relative asset paths
         if prof.get(key) and not Path(prof[key]).is_absolute():
             prof[key] = str((path.parent / prof[key]).resolve())
+    fonts = prof.get("fonts", {})
+    for role, spec in fonts.items():  # profile-relative font files; a missing one falls back in find_font
+        if spec.lower().endswith((".ttf", ".otf")) and not Path(spec).is_absolute():
+            fonts[role] = str((path.parent / spec).resolve())
     return prof
 
 
@@ -192,7 +196,8 @@ def find_font(spec):
     if Path(spec).is_file():
         return str(spec)
     role = spec if spec in FONT_FILES else "body"
-    names = ([] if spec in FONT_FILES else [Path(spec).name, f"{spec}.ttf", f"{spec.lower()}.ttf"]) + FONT_FILES[role]
+    base = Path(spec).name  # rglob rejects absolute patterns
+    names = ([] if spec in FONT_FILES else [base, f"{base}.ttf", f"{base.lower()}.ttf"]) + FONT_FILES[role]
     for name in names:
         for d in FONT_DIRS:
             hit = (d / name) if (d / name).is_file() else next(d.rglob(name), None) if d.is_dir() else None
