@@ -75,7 +75,7 @@ plan = {"source": str(REC), "preset": "short-highlight", "profile": str(T / "tes
         "overlays": [{"text": "Wait for it...", "style": "hook", "start": 0, "end": 2}],
         "narration": [{"text": "Here is a quick test of the narrator.", "start": 0.5}]}
 (T / "short.plan.json").write_text(json.dumps(plan))
-py(SCRIPTS / "render.py", "short.plan.json", "--preview")
+log = py(SCRIPTS / "render.py", "short.plan.json", "--preview")
 out = T / "rec/output/smoke_short-highlight_preview.mp4"
 info = probe(out)
 assert (info["width"], info["height"]) == (432, 768) and 20 < info["duration"] < 24, info
@@ -84,9 +84,9 @@ assert (T / "rec/output/.clipforge_work/smoke_short-highlight/sfx.wav").is_file(
 vol = subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
                      capture_output=True, text=True).stderr
 assert float(re.search(r"max_volume: (-?[\d.]+) dB", vol).group(1)) <= -0.5, vol
-# thumbnail baked as frame 0: frame 0 matches the poster jpg better than frame 1 does
-jpg = out.with_suffix(".jpg")
-assert jpg.is_file(), jpg
+# previews write the jpg but don't bake it; segments are deleted after the encode
+assert "(jpg only)" in log and out.with_suffix(".jpg").is_file(), log
+assert not list((T / "rec/output/.clipforge_work").rglob("seg_*.mkv"))
 
 
 def gray(*args):
@@ -96,10 +96,6 @@ def gray(*args):
     return np.frombuffer(raw, np.uint8).astype(float)
 
 
-poster = gray("-i", jpg)
-d0 = abs(gray("-i", out) - poster).mean()
-d1 = abs(gray("-i", out, "-ss", "0.04") - poster).mean()  # output-side -ss: the next frame after the poster
-assert d0 < d1, (d0, d1)
 share = out.with_name(out.stem + ".share.md").read_text(encoding="utf-8")
 assert "Music: " in share and "CC BY 4.0" in share.split("## Description")[1].split("## Hashtags")[0], share
 assert "smoke_short-highlight_preview.jpg" in share and out.with_suffix(".srt").is_file(), share
@@ -138,6 +134,12 @@ cut_starts = [float(x) for x in re.findall(r"\] @\s*([\d.]+)s", log)]
 assert len(cut_starts) >= 3 and all(abs(t * 2 - round(t * 2)) < 0.1 for t in cut_starts), cut_starts
 out = T / "rec/output/smoke_montage.mp4"
 assert probe(out)["width"] == 1920
+assert not list((T / "rec/output/.clipforge_work").rglob("seg_*.mkv"))
+# thumbnail baked as frame 0 (final render under 180 s): frame 0 matches the poster jpg better than frame 1 does
+poster = gray("-i", out.with_suffix(".jpg"))
+d0 = abs(gray("-i", out) - poster).mean()
+d1 = abs(gray("-i", out, "-ss", "0.04") - poster).mean()  # output-side -ss: the next frame after the poster
+assert d0 < d1, (d0, d1)
 try:
     import opentimelineio as otio
     tl = otio.adapters.read_from_file(str(out.with_suffix(".otio")))

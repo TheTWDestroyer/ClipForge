@@ -972,7 +972,7 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     bed = None
     if track:
         music.make_bed(work / "music.wav", total, track=track, duck=narr, start=mstart,
-                       volume=mopt.get("volume") or s["music_volume"])
+                       volume=mopt.get("volume", s["music_volume"]))
         bed = work / "music.wav"
         log(f"music: {Path(track).name} from {mstart:.1f}s" + (f", drop at {drop_out:.1f}s" if drop_out else ""))
     elif mood:
@@ -1051,13 +1051,15 @@ def render(plan_path, preview=False, validate_only=False, voice=False, fmt=None,
     run(["ffmpeg", *inputs, "-filter_complex", ";".join(g), "-map", v, "-map", "[aout]", "-t", f"{total:.3f}",
          "-c:v", "libx264", *enc, "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", str(out)], cwd=work)
+    for p in segs:  # rebuilt on every render; at -crf 14 they are bigger than the output
+        p.unlink()
     if not preview:
         audio = [(n, f) for n, f in (("Narration", narr), ("Music", bed), ("SFX", fx_wav)) if f]
         tl_marks = [(t0 + t, m) for c, t0 in zip(clips, starts) for t, m in clip_markers(c, src, marks)]
         write_otio(out.with_suffix(".otio"), clips, durs, starts, fps, s, audio, tl_marks)
     marks_by_clip = [clip_markers(c, src, marks) for c in clips]
     if plan.get("thumbnail", {}) is not False:
-        thumbnail(out, plan, s, clips, starts, durs, total, marks_by_clip, work, enc, log)
+        thumbnail(out, plan, s, clips, starts, durs, total, marks_by_clip, work, enc, log, bake_ok=not preview)
     if subs:
         write_srt(subs, out.with_suffix(".srt"))
     share = write_share(out, plan, chapters(clips, starts, total, marks_by_clip, plan.get("story")),

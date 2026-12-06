@@ -52,4 +52,15 @@ assert obs.scan(cfg) == [] and steam.scan(cfg) == []
 rec = {"start": 0.0, "duration": 60.0}
 assert minecraft_log.collect(rec, cfg, {}) == []
 
+import importlib.util  # noqa: E402
+import tts  # noqa: E402
+real = importlib.util.find_spec
+try:
+    importlib.util.find_spec = lambda n: None if n == "piper_tts" else real(n)
+    assert tts.piper_module() == "piper"
+    importlib.util.find_spec = lambda n: object() if n == "piper_tts" else real(n)
+    assert tts.piper_module() == "piper_tts"
+finally:
+    importlib.util.find_spec = real
+
 print("test_platform: all checks passed")

@@ -14,7 +14,6 @@ clip.pb for an exact start time. Raw DASH is stitched by concatenating init + ch
 demuxer does not do reliably for these manifests.
 """
 import re
-import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -65,6 +64,11 @@ def utc(stamp):
     return datetime.strptime(stamp, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
 
 
+def chunk_numbers(folder):
+    """Sorted N of the chunk-stream0-N.m4s files present now (the ring buffer leaves gaps)."""
+    return sorted(int(m[1]) for f in folder.iterdir() if (m := re.fullmatch(r"chunk-stream0-(\d+)\.m4s", f.name)))
+
+
 def dash_info(folder):
     """(start offset s from folder time, segment s, total s, first chunk no, chunk count) for a bg_* folder."""
     mpd = (folder / "session.mpd").read_text(encoding="utf-8", errors="replace")
@@ -72,7 +76,7 @@ def dash_info(folder):
     period_s = sum(float(x or 0) * k for x, k in zip(period.groups(), (3600, 60, 1))) if period else 0.0
     seg = re.search(r'timescale="(\d+)" duration="(\d+)"', mpd)
     seg_s = int(seg[2]) / int(seg[1]) if seg else 3.0
-    chunks = sorted(int(m[1]) for f in folder.iterdir() if (m := re.fullmatch(r"chunk-stream0-(\d+)\.m4s", f.name)))
+    chunks = chunk_numbers(folder)
     if not chunks:
         return None
     return period_s + (chunks[0] - 1) * seg_s, seg_s, len(chunks) * seg_s, chunks[0], len(chunks)
@@ -136,6 +140,15 @@ def scan(cfg):
     return out
 
 
+def chunk(f):
+    """A chunk's bytes, or b"" once the ring buffer has deleted it (Windows: PermissionError while pending delete)."""
+    try:
+        with open(f, "rb") as src:
+            return src.read()
+    except OSError:
+        return b""
+
+
 def prepare(r, work_dir):
     """Stitch a DASH folder to <work_dir>/steam/<id>.mp4 (stream copy, no re-encode). Cached by chunk count."""
     folder = Path(r["extra"]["dash"])
@@ -144,29 +157,31 @@ def prepare(r, work_dir):
     if out.is_file():
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".audio.mp4")
-    numbers = range(first, first + n)
+    tmp, part = out.with_suffix(".audio.mp4"), out.with_suffix(".part.mp4")  # part: never cache a half-written file
+    numbers = chunk_numbers(folder)
     with open(tmp, "wb") as fa:  # audio is small: write it to a file
         for f in [folder / "init-stream1.m4s"] + [folder / f"chunk-stream1-{k:05d}.m4s" for k in numbers]:
-            if f.is_file():
-                with open(f, "rb") as src:
-                    shutil.copyfileobj(src, fa)
+            fa.write(chunk(f))
     hevc = 'codecs="hev1' in (folder / "session.mpd").read_text(errors="replace")
     # chunks carry absolute timestamps (ring buffer); make_zero shifts both streams back to 0 together
     args = [tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-f", "mp4", "-i", "pipe:0", "-i", str(tmp),
             "-map", "0:v", "-map", "1:a?", "-c", "copy", *(["-tag:v", "hvc1"] if hevc else []),
-            "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", str(out)]
+            "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", str(part)]
     p = subprocess.Popen(args, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for f in [folder / "init-stream0.m4s"] + [folder / f"chunk-stream0-{k:05d}.m4s" for k in numbers]:
-            with open(f, "rb") as src:
-                shutil.copyfileobj(src, p.stdin)
-        p.stdin.close()
-    except (BrokenPipeError, OSError):
+            p.stdin.write(chunk(f))
+    except OSError:  # ffmpeg exited early: its exit code and stderr say why
         pass
+    finally:
+        try:
+            p.stdin.close()  # without this ffmpeg waits for more input forever
+        except OSError:
+            pass
     err = p.stderr.read().decode(errors="replace")
-    if p.wait() != 0:
-        out.unlink(missing_ok=True)
-        raise CFError(f"stitching {folder} failed:\n{err[-800:]}")
     tmp.unlink(missing_ok=True)
+    if p.wait() != 0:
+        part.unlink(missing_ok=True)
+        raise CFError(f"stitching {folder} failed:\n{err[-800:]}")
+    part.replace(out)
     return out
